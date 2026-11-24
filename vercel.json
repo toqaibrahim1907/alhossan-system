@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "public": true,
+  "outputDirectory": "web",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://RAILWAY-APP-URL.up.railway.app/api/:path*" },
+    { "source": "/:path*", "destination": "/:path*" }
+  ]
+}

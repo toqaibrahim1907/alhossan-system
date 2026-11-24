@@ -1,0 +1,689 @@
+<!DOCTYPE html><html class="light" dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحصان | dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/ms.css">
+<script src="/static/tailwind.js"></script>
+<script>tailwind.config={darkMode:"class",theme:{extend:{"colors":{"inverse-on-surface":"#eaf1ff","surface-container-lowest":"#ffffff","inverse-surface":"#213145","secondary-container":"#86f2e4","secondary-fixed":"#89f5e7","surface-container-low":"#eff4ff","secondary":"#006a61","on-tertiary-fixed-variant":"#6e3900","surface-dim":"#cbdbf5","outline":"#74777e","surface-tint":"#4a5f7f","tertiary-fixed":"#ffdcc3","surface":"#f8f9ff","on-tertiary":"#ffffff","on-primary-fixed-variant":"#324866","on-secondary-container":"#006f66","on-primary-container":"#798fb1","background":"#f8f9ff","on-secondary":"#ffffff","primary-fixed-dim":"#b2c8ed","surface-container":"#e5eeff","tertiary-fixed-dim":"#ffb77d","on-background":"#0b1c30","on-surface":"#0b1c30","surface-container-highest":"#d3e4fe","primary":"#001229","tertiary":"#210d00","on-error":"#ffffff","surface-container-high":"#dce9ff","outline-variant":"#c4c6ce","on-primary":"#ffffff","on-error-container":"#93000a","inverse-primary":"#b2c8ed","error-container":"#ffdad6","on-primary-fixed":"#021c39","surface-variant":"#d3e4fe","on-secondary-fixed-variant":"#005049","secondary-fixed-dim":"#6bd8cb","surface-bright":"#f8f9ff","primary-container":"#0f2744","tertiary-container":"#3f1e00","on-surface-variant":"#44474d","on-secondary-fixed":"#00201d","on-tertiary-container":"#d67401","error":"#ba1a1a","primary-fixed":"#d4e3ff","on-tertiary-fixed":"#2f1500"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"gutter-mobile":"0.75rem","space-2xl":"3rem","space-md":"1rem","space-lg":"1.5rem","gutter":"1.25rem","space-xl":"2rem","space-sm":"0.5rem","space-xs":"0.25rem","margin":"1.75rem","margin-mobile":"1rem"},"fontFamily":{"headline-md":["IBM Plex Sans Arabic"],"label-md":["IBM Plex Sans Arabic"],"label-sm":["IBM Plex Sans Arabic"],"body-lg":["IBM Plex Sans Arabic"],"body-sm":["IBM Plex Sans Arabic"],"label-lg":["IBM Plex Sans Arabic"],"body-md":["IBM Plex Sans Arabic"],"headline-xl-mobile":["IBM Plex Sans Arabic"],"headline-sm":["IBM Plex Sans Arabic"],"headline-lg":["IBM Plex Sans Arabic"],"headline-xl":["IBM Plex Sans Arabic"]},"fontSize":{"headline-md":["20px",{"lineHeight":"30px","fontWeight":"600"}],"label-md":["12px",{"lineHeight":"18px","fontWeight":"500"}],"label-sm":["11px",{"lineHeight":"16px","fontWeight":"500"}],"body-lg":["16px",{"lineHeight":"26px","fontWeight":"400"}],"body-sm":["13px",{"lineHeight":"20px","fontWeight":"400"}],"label-lg":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"22px","fontWeight":"400"}],"headline-xl-mobile":["24px",{"lineHeight":"34px","fontWeight":"700"}],"headline-sm":["18px",{"lineHeight":"28px","fontWeight":"600"}],"headline-lg":["24px",{"lineHeight":"36px","fontWeight":"600"}],"headline-xl":["32px",{"lineHeight":"44px","fontWeight":"700"}]}}}}</script>
+<style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}
+
+  /* Hide scrollbars on ALL elements (Webkit) */
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Hide scrollbars on ALL elements (Firefox) */
+  * {
+    scrollbar-width: none;
+  }
+
+  /* Suppress horizontal overflow and legacy IE/Edge */
+  html, body {
+    overflow-x: clip !important;
+    -ms-overflow-style: none;
+  }
+
+  /* Global text selection highlight color override inside all iframe modes */
+  ::selection {
+    background-color: rgba(96, 86, 240, 0.3) !important;
+    color: inherit !important;
+  }
+  ::-moz-selection {
+    background-color: rgba(96, 86, 240, 0.3) !important;
+    color: inherit !important;
+  }
+
+  /* Suppress browser default focus outlines and box-shadow glows globally */
+  *:focus, *:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+</style>
+<link rel="stylesheet" href="/static/app.css">
+</head><body class="bg-background font-body-md text-on-surface antialiased"><aside id="sidebar" class="fixed right-0 top-0 h-screen w-72 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between overflow-y-auto" ><div class="p-space-lg flex flex-col gap-space-lg"><div class="flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-[0_1px_3px_0_rgba(15,39,68,0.05)]"><span class="material-symbols-outlined text-headline-md text-secondary-container">account_balance</span></div><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-primary">الحصان</span></div><span class="font-label-sm text-label-sm text-on-surface-variant">إدارة الاستقدام والتأجير</span></div></div><button id="sidebarClose" class="text-on-surface-variant hover:text-on-surface transition-colors p-space-xs rounded-lg hover:bg-surface-container-low" type="button"><span class="material-symbols-outlined text-headline-sm">menu_open</span></button></div><nav class="flex flex-col gap-space-md" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-[0_1px_3px_0_rgba(15,39,68,0.05)]"><div class="flex flex-col gap-space-xs"><span class="px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider">نظرة عامة</span><a aria-current="page" class="flex items-center justify-between px-space-sm py-space-sm rounded-lg transition-colors bg-primary-container text-on-primary font-semibold shadow-[0_1px_3px_0_rgba(15,39,68,0.05)]" data-path="dashboard" href="/dashboard"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">dashboard</span><span class="">لوحة التحكم الرئيسية</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="clients" href="/clients"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">groups</span><span>العملاء</span></div></a></div><div class="flex flex-col gap-space-xs"><span class="px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider">إدارة التأجير</span><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="rental-dashboard" href="/rental-dashboard"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">query_stats</span><span class="">مؤشرات التأجير</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="rental-workers" href="/rental-workers"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">badge</span><span class="">إدارة العاملات</span></div><span class="px-space-xs py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">184</span></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="cv-database" href="/cv-database"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">description</span><span class="">السير الذاتية</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="rental-contracts" href="/rental-contracts"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">history_edu</span><span class="">عقود التأجير</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="payroll-management" href="/payroll-management"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">payments</span><span class="">مسيرات الرواتب</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="rental-reports" href="/rental-reports"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">insights</span><span class="">تقارير التأجير</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="payroll-packages" href="/payroll-packages"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">inventory_2</span><span>باقات التأجير</span></div></a></div><div class="flex flex-col gap-space-xs"><span class="px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider">إدارة الاستقدام</span><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="recruitment-dashboard" href="/recruitment-dashboard"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">flight_land</span><span class="">متابعة الاستقدام</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="recruitment-workflow" href="/recruitment-workflow"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">linear_scale</span><span class="">عقود ومراحل الطلب</span></div><span class="px-space-xs py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">62</span></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="recruitment-import-export" href="/recruitment-import-export"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">cloud_sync</span><span class="">الاستيراد والتصدير</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="recruitment-reports" href="/recruitment-reports"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">analytics</span><span class="">تقارير الاستقدام</span></div></a></div><div class="flex flex-col gap-space-xs"><span class="px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider">إدارة السكن والنقل</span><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="accommodation-dashboard" href="/accommodation-dashboard"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">apartment</span><span class="">لوحة تحكم السكن</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="housing-workers" href="/housing-workers"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">group</span><span class="">النزيلات في السكن</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="worker-lifecycle" href="/worker-lifecycle"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">published_with_changes</span><span class="">سجل الحركات والدورة</span></div></a></div><div class="flex flex-col gap-space-xs"><span class="px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider">الموارد والعمليات</span><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="complaints-disputes" href="/complaints-disputes"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">report_problem</span><span class="">الشكاوى والبلاغات</span></div><span class="px-space-xs py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">3 جديدة</span></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="hr-management" href="/hr-management"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">badge</span><span class="">الموظفون والصلاحيات</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="users-permissions" href="/users-permissions"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">admin_panel_settings</span><span>المستخدمون والصلاحيات</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="audit-log" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">history</span><span class="">سجل النشاط الإداري</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="portal-orders" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">web</span><span class="">طلبات البوابة الإلكترونية</span></div></a><a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="system-settings" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">settings</span><span class="">إعدادات النظام</span></div></a></div></nav></div><div class="p-space-md border-t border-surface-container-high bg-surface-container-low/50"><div class="flex items-center justify-between p-space-xs"><div class="flex items-center gap-space-xs text-secondary font-label-sm text-label-sm"><span class="material-symbols-outlined text-label-lg">verified_user</span><span class="">متوافق مع منصة مساند</span></div><span class="font-label-sm text-label-sm text-outline">2025</span></div></div></aside><div class="pr-72" id="shell"><header id="topbar" class="fixed top-0 left-0 right-72 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><button id="menuBtn" type="button" class="lg:hidden p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low ms-1"><span class="material-symbols-outlined">menu</span></button><div class="flex items-center gap-space-md flex-1 max-w-xl"><div class="relative w-full"><span class="material-symbols-outlined absolute right-space-sm top-1/2 -translate-y-1/2 text-outline text-headline-sm pointer-events-none">search</span><input class="w-full pr-10 pl-16 py-2 bg-surface-container-low border border-outline-variant/40 rounded-lg text-body-sm font-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all" placeholder="بحث شامل برقم العقد، اسم العاملة، رقم الإقامة، أو هاتف العميل..." type="text"><kbd class="absolute left-space-sm top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-surface text-outline font-label-sm text-label-sm border border-outline-variant/30">Ctrl + K</kbd></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-xs text-on-surface-variant bg-surface-container-low px-space-sm py-1.5 rounded-lg border border-outline-variant/30 font-label-sm text-label-sm"><span class="material-symbols-outlined text-label-lg text-secondary">calendar_month</span><span class="">14 شعبان 1446 هـ</span><span class="text-outline">|</span><span class="">13 فبراير 2025 م</span></div><div class="hidden md:flex items-center gap-space-xs bg-surface-container-low px-space-sm py-1.5 rounded-lg border border-outline-variant/30 text-on-surface font-label-sm text-label-sm"><span class="material-symbols-outlined text-label-lg text-primary">storefront</span><span class="">الفرع: الإدارة العامة (الرياض)</span><span class="material-symbols-outlined text-label-sm text-outline">expand_more</span></div><a class="flex items-center gap-1 text-on-surface-variant hover:text-secondary px-space-sm py-1.5 rounded-lg hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" href="#" target="_blank"><span class="material-symbols-outlined text-label-lg">public</span><span class="hidden lg:inline">البوابة الإلكترونية</span></a><div class="relative"><button class="relative p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-headline-sm">notifications</span><span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-error rounded-full ring-2 ring-surface-container-lowest"></span></button></div><div class="h-6 w-px bg-outline-variant/40"></div><div class="flex items-center gap-space-sm cursor-pointer"><div class="text-left"><div class="font-label-lg text-label-lg text-primary leading-tight">محمد الشمري</div><div class="font-label-sm text-label-sm text-outline leading-tight">مدير العمليات والتشغيل</div></div><div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-lg text-label-lg">م</div></div></div></header><main class="relative pt-16 w-full min-h-screen bg-background" ><div class="flex flex-col w-full">
+<div class="p-space-lg flex flex-col gap-space-xl">
+<!-- Hero Operational Status Strip -->
+<div class="relative overflow-hidden rounded-xl bg-primary text-on-primary shadow-xl p-space-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-space-lg">
+<div class="relative z-10 flex flex-col gap-space-xs max-w-2xl">
+<div class="flex items-center gap-space-sm mb-1">
+
+<span class="font-label-sm text-label-sm text-surface-dim">| التحديث الأخير: منذ 4 دقائق</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-inverse-on-surface tracking-tight">
+          صباح الإنجاز، أ. محمد الشمري
+        </h1>
+<p class="font-body-md text-body-md text-surface-container-highest/80 leading-relaxed">
+          لديك <strong class="text-secondary-fixed font-semibold">12 إجراءً حرجاً</strong> يتطلب الاعتماد اليوم، تشمل تجديد 4 عقود تنتهي غداً، ومطابقة مسيرات رواتب 89 عاملة مؤجرة، واعتماد 3 تأشيرات بديلة.
+        </p>
+</div>
+<div class="relative z-10 flex flex-wrap items-center gap-space-sm">
+<button class="flex items-center gap-space-xs px- space-md py-2.5 rounded-lg bg-surface-container-lowest text-primary font-label-lg text-label-lg shadow-md hover:bg-surface-container-low transition-all" type="button">
+<span class="material-symbols-outlined text-headline-sm text-secondary">add_circle</span>
+<span class="">عقد تأجير جديد</span>
+</button>
+<button class="flex items-center gap-space-xs px- space-md py-2.5 rounded-lg bg-surface-container-high/30 text-surface-container-lowest font-label-lg text-label-lg hover:bg-surface-container-high/50 transition-all backdrop-blur-sm" type="button">
+<span class="material-symbols-outlined text-headline-sm">receipt_long</span>
+<span class="">إصدار سند صرف / قبض</span>
+</button>
+<button class="flex items-center justify-center w-11 h-11 rounded-lg bg-surface-container-high/20 text-surface-container-lowest hover:bg-surface-container-high/40 transition-all" type="button">
+<span class="material-symbols-outlined text-headline-sm">print</span>
+</button>
+</div>
+<!-- Subtle background ambient design -->
+<div class="absolute -left-20 -bottom-24 w-96 h-96 rounded-full bg-secondary/15 blur-3xl pointer-events-none"></div>
+<div class="absolute right-1/3 -top-24 w-80 h-80 rounded-full bg-primary-container/40 blur-2xl pointer-events-none"></div>
+</div>
+<!-- 8 Main Operational KPIs -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Total Workers -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">إجمالي القوى العاملة</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-headline-sm">badge</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline justify-between">
+<div class="font-headline-xl text-headline-xl text-primary font-bold">142</div>
+<span class="inline-flex items-center text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-label-md">arrow_upward</span>
+            +8.4% شهرياً
+          </span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 100%"></div>
+</div>
+</div>
+<!-- Available Workers (Emerald Tone) -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-secondary font-semibold uppercase tracking-wider">جاهزة للتأجير الفوري</span>
+<div class="w-9 h-9 rounded-lg bg-secondary-container/40 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-headline-sm">check_circle</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline justify-between">
+<div class="font-headline-xl text-headline-xl text-secondary font-bold">28</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-semibold">19.7% جاهزية</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5 overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 32%"></div>
+</div>
+</div>
+<!-- Currently Rented Workers -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">عاملات مؤجرات حالياً</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-headline-sm">handshake</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline justify-between">
+<div class="font-headline-xl text-headline-xl text-primary font-bold">89</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">نسبة الإشغال 62.6%</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5 overflow-hidden">
+<div class="bg-primary-container h-full rounded-full" style="width: 63%"></div>
+</div>
+</div>
+<!-- In Internal Housing -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">النزيلات بالسكن الداخلي</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-headline-sm">apartment</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline justify-between">
+<div class="font-headline-xl text-headline-xl text-primary font-bold">25</div>
+<span class="font-label-sm text-label-sm text-outline">طاقة استيعابية: 65%</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5 overflow-hidden">
+<div class="bg-surface-tint h-full rounded-full" style="width: 65%"></div>
+</div>
+</div>
+<!-- Active Recruitment Contracts -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">عقود استقدام نشطة</span>
+<div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined text-headline-sm">flight_takeoff</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline justify-between">
+<div class="font-headline-xl text-headline-xl text-primary font-bold">314</div>
+<span class="inline-flex items-center text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-label-md">trending_up</span>
+            +18 هذا الأسبوع
+          </span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">متوسط مدة الوصول الحالية: 42 يوماً</p>
+</div>
+<!-- Delayed Recruitment Visas (Amber Alert) -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-tertiary font-semibold uppercase tracking-wider">تأشيرات تحتاج متابعة</span>
+<div class="w-9 h-9 rounded-lg bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-headline-sm">warning</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline justify-between">
+<div class="font-headline-xl text-headline-xl text-on-tertiary-container font-bold">12</div>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm font-semibold">تجاوزت 60 يوماً</span>
+</div>
+<p class="font-label-sm text-label-sm text-error truncate">مطلوب التواصل مع مكاتب الفلبين وسيريلانكا</p>
+</div>
+<!-- New Online Portal Orders -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">طلبات البوابة الجديدة</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-headline-sm">web</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline justify-between">
+<div class="font-headline-xl text-headline-xl text-primary font-bold">9</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm">غير معالجة</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">آخر طلب تم تسجيله قبل 18 دقيقة</p>
+</div>
+<!-- Open Disputes / Complaints (Red Tone) -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-error font-semibold uppercase tracking-wider">الشكاوى والملاحظات</span>
+<div class="w-9 h-9 rounded-lg bg-error-container flex items-center justify-center text-on-error-container">
+<span class="material-symbols-outlined text-headline-sm">fmd_bad</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline justify-between">
+<div class="font-headline-xl text-headline-xl text-error font-bold">3</div>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">قيد التحقيق</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">طلب استبدال + بلاغي تغيب</p>
+</div>
+</div>
+<!-- Visual Analytics Bento Section -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- Chart 1: Workforce Distribution Flow & Occupancy (5 Cols) -->
+<div class="lg:col-span-5 rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-primary">توزيع الطاقة التشغيلية للعاملات</h2>
+<span class="font-label-sm text-label-sm text-outline">معدلات تشغيل 142 عاملة في الفروع والسكن</span>
+</div>
+<button class="text-outline hover:text-primary p-1" type="button">
+<span class="material-symbols-outlined text-headline-sm">more_vert</span>
+</button>
+</div>
+<!-- Inline SVG Donut Representation with Rich Micro-details -->
+<div class="relative py-space-md flex flex-col items-center justify-center">
+<div class="relative w-52 h-52 flex items-center justify-center">
+<svg class="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+<!-- Background ring -->
+<circle class="stroke-surface-container" cx="50" cy="50" fill="none" r="38" stroke-width="12"></circle>
+<!-- Segment 1: Rented (89/142 = 62.6% -> stroke-dasharray ~ 149.6, 238.7) -->
+<circle class="text-primary-container" cx="50" cy="50" fill="none" r="38" stroke="currentColor" stroke-dasharray="149.6 238.7" stroke-dashoffset="0" stroke-linecap="round" stroke-width="12"></circle>
+<!-- Segment 2: Available (28/142 = 19.7% -> 47.0) -->
+<circle class="text-secondary" cx="50" cy="50" fill="none" r="38" stroke="currentColor" stroke-dasharray="47.0 238.7" stroke-dashoffset="-149.6" stroke-width="12"></circle>
+<!-- Segment 3: Housing (25/142 = 17.6% -> 42.0) -->
+<circle class="text-surface-tint" cx="50" cy="50" fill="none" r="38" stroke="currentColor" stroke-dasharray="42.0 238.7" stroke-dashoffset="-196.6" stroke-width="12"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+<span class="font-headline-xl text-headline-xl text-primary font-bold">142</span>
+<span class="font-label-sm text-label-sm text-outline">إجمالي القوة</span>
+</div>
+</div>
+</div>
+<!-- Legend with Metric Badges -->
+<div class="grid grid-cols-3 gap-space-sm pt-space-sm">
+<div class="p-space-xs rounded-lg bg-surface-container-low text-center flex flex-col">
+<div class="flex items-center justify-center gap-1 text-primary-container mb-0.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span class="font-label-sm text-label-sm font-semibold">مؤجرة</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-primary">89</span>
+<span class="font-label-sm text-label-sm text-outline">62.6%</span>
+</div>
+<div class="p-space-xs rounded-lg bg-surface-container-low text-center flex flex-col">
+<div class="flex items-center justify-center gap-1 text-secondary mb-0.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm font-semibold">متاحة</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-secondary">28</span>
+<span class="font-label-sm text-label-sm text-outline">19.7%</span>
+</div>
+<div class="p-space-xs rounded-lg bg-surface-container-low text-center flex flex-col">
+<div class="flex items-center justify-center gap-1 text-surface-tint mb-0.5">
+<span class="w-2.5 h-2.5 rounded-full bg-surface-tint"></span>
+<span class="font-label-sm text-label-sm font-semibold">السكن</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-primary">25</span>
+<span class="font-label-sm text-label-sm text-outline">17.7%</span>
+</div>
+</div>
+</div>
+<!-- Chart 2: Revenue & Payroll Balance Visualization (7 Cols) -->
+<div class="lg:col-span-7 rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col justify-between">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between pb-space-md gap-space-sm">
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-primary">التدفق المالي: إيرادات العقود vs مسيرات الرواتب</h2>
+<span class="font-label-sm text-label-sm text-outline">مقارنة الـ 6 أشهر الماضية بالريال السعودي (SAR)</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded bg-primary"></span>
+              الإيرادات المحصلة
+            </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-secondary-container/40 text-secondary font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded bg-secondary"></span>
+              رواتب ومستحقات
+            </span>
+</div>
+</div>
+<!-- Inline SVG Area/Bar Combined Trend -->
+<div class="relative w-full h-56 flex items-end">
+<svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 500 200">
+<!-- Grid Lines -->
+<line class="text-surface-container-high" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1" x1="0" x2="500" y1="40" y2="40"></line>
+<line class="text-surface-container-high" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1" x1="0" x2="500" y1="90" y2="90"></line>
+<line class="text-surface-container-high" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1" x1="0" x2="500" y1="140" y2="140"></line>
+<line class="text-surface-container-high" stroke="currentColor" stroke-width="1" x1="0" x2="500" y1="190" y2="190"></line>
+<!-- Revenue Gradient Area -->
+<defs>
+<linearGradient id="revenueGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#0F2744" stop-opacity="0.25"></stop>
+<stop offset="100%" stop-color="#0F2744" stop-opacity="0.0"></stop>
+</linearGradient>
+</defs>
+<path d="M 20 160 Q 95 130 170 110 T 320 80 T 470 50 L 470 190 L 20 190 Z" fill="url(#revenueGrad)"></path>
+<!-- Line: Revenue -->
+<path class="text-primary" d="M 20 160 Q 95 130 170 110 T 320 80 T 470 50" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.5"></path>
+<!-- Line: Payroll Costs -->
+<path class="text-secondary" d="M 20 175 Q 95 160 170 150 T 320 135 T 470 115" fill="none" stroke="currentColor" stroke-dasharray="6 4" stroke-linecap="round" stroke-width="3"></path>
+<!-- Revenue Data Points -->
+<circle class="fill-surface-container-lowest stroke-primary" cx="20" cy="160" r="4.5" stroke-width="3"></circle>
+<circle class="fill-surface-container-lowest stroke-primary" cx="170" cy="110" r="4.5" stroke-width="3"></circle>
+<circle class="fill-surface-container-lowest stroke-primary" cx="320" cy="80" r="4.5" stroke-width="3"></circle>
+<circle class="fill-surface-container-lowest stroke-primary" cx="470" cy="50" r="5.5" stroke-width="3.5"></circle>
+</svg>
+</div>
+<div class="flex justify-between text-outline font-label-sm text-label-sm pt-space-xs">
+<span class="">سبتمبر</span>
+<span class="">أكتوبر</span>
+<span class="">نوفمبر</span>
+<span class="">ديسمبر</span>
+<span class="">يناير</span>
+<span class="text-primary font-bold">فبراير (الحالي)</span>
+</div>
+<div class="mt-space-md p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-headline-sm">account_balance_wallet</span>
+<div>
+<div class="font-label-lg text-label-lg text-primary">صافي التدفق التشغيلي المتوقع لشهر فبراير</div>
+<div class="font-label-sm text-label-sm text-outline">تم تسوية 94% من الفواتير الآلية عبر سداد والمدى</div>
+</div>
+</div>
+<div class="font-headline-sm text-headline-sm text-secondary font-bold">+ 348,650 ر.س</div>
+</div>
+</div>
+</div>
+<!-- Operational Split Grid (Tables & Urgent Action Queues) -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg">
+<!-- Primary Operational Table: Contracts Expiring in 7 Days (8 Cols) -->
+<div class="xl:col-span-8 flex flex-col gap-space-lg">
+<div class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+<div class="p-space-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm bg-surface-container-lowest">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-headline-sm">event_busy</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-primary">عقود تنتهي خلال 7 أيام</h3>
+<span class="font-label-sm text-label-sm text-outline">يتطلب التواصل مع العملاء للتجديد أو جدولة الاستلام إلى السكن</span>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-semibold">
+              4 عقود حرجة
+            </span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-right">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-md text-label-md h-12">
+<th class="px-space-md font-semibold">رقم العقد / العاملة</th>
+<th class="px-space-md font-semibold">اسم العميل / المدينة</th>
+<th class="px-space-md font-semibold">تاريخ الانتهاء</th>
+<th class="px-space-md font-semibold">المستحقات</th>
+<th class="px-space-md font-semibold">الحالة</th>
+<th class="px-space-md font-semibold text-center">الإجراء الفوري</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-high/40 font-body-sm text-body-sm">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors h-16">
+<td class="px-space-md">
+<div class="flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait photo of a domestic worker in tidy modern blue uniform, studio lighting, dignified, calm and professional look." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAT4fZdRIVofX7kPDNlwGO9nlk8Ke4_P8no-4piWFS3iFlpdWwW6ce_kUaPwReS-HGmyUA_vUhNr_Q5I4zqABiccKp8UFcotvGwmWtfI36kEjUkx0UcvOFg3Rl9xPwlSfVxNiFcd25mqGiVvga9KfN27aIwM2vYuoDcChTZ-cOr1Tjid5BtLtwtknmPRb8YTppGRCBbTHSgcX3rvkQetMjQo2Pwr7h5f9dctYcH7Ern">
+<div>
+<div class="font-label-lg text-label-lg text-primary">ماري جريس فلوريس</div>
+<div class="font-label-sm text-label-sm text-outline font-mono">CNT-2024-8841</div>
+</div>
+</div>
+</td>
+<td class="px-space-md">
+<div class="font-label-lg text-label-lg text-on-surface">عبدالرحمن بن ناصر آل الشيخ</div>
+<div class="font-label-sm text-label-sm text-outline">الرياض - حي النرجس</div>
+</td>
+<td class="px-space-md">
+<div class="font-label-lg text-label-lg text-error font-semibold">غداً (14 فبراير)</div>
+<span class="font-label-sm text-label-sm text-outline">متبقي 24 ساعة</span>
+</td>
+<td class="px-space-md">
+<span class="font-label-lg text-label-lg text-primary font-mono font-semibold">3,200 ر.س</span>
+</td>
+<td class="px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm">
+                      بانتظار التجديد
+                    </span>
+</td>
+<td class="px-space-md text-center">
+<div class="flex items-center justify-center gap-1.5">
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary transition-colors" type="button">
+                        تمديد العقد
+                      </button>
+<button class="p-1.5 rounded-lg text-outline hover:text-error hover:bg-surface-container transition-colors" title="تحويل فوري للسكن" type="button">
+<span class="material-symbols-outlined text-label-lg">warehouse</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors h-16">
+<td class="px-space-md">
+<div class="flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Female domestic healthcare and cleaning worker from Kenya smiling gently in formal gray top, crisp clean warm lighting, professional headshot." src="https://lh3.googleusercontent.com/aida-public/AB6AXuALfYkIR7tVofS5n4yJzrlKK_Lgw0mg5qoaNh8v8aprjC10rUD4MSuRqqhTqB5FbDOnv8nxGDB5i1A3fs2guMzVxefHQyCdrAdXtVoa6HIpkcKeamBR09R9z-YAABh0qQs8mrZKTGuRjAjqtJd_1MAyzFMnRGok3FVVGhA2G0hzjdYZoV0VFXODWbfNhqGCXxjbgPQQdWyOGCJId9bHe5m-Gp8Y4CT_oTMp3k4Vpw_S">
+<div>
+<div class="font-label-lg text-label-lg text-primary">إليزابيث وانجيكو</div>
+<div class="font-label-sm text-label-sm text-outline font-mono">CNT-2024-7612</div>
+</div>
+</div>
+</td>
+<td class="px-space-md">
+<div class="font-label-lg text-label-lg text-on-surface">سعود فهد القحطاني</div>
+<div class="font-label-sm text-label-sm text-outline">الخبر - حي الشاطئ</div>
+</td>
+<td class="px-space-md">
+<div class="font-label-lg text-label-lg text-on-surface font-semibold">16 فبراير 2025</div>
+<span class="font-label-sm text-label-sm text-outline">متبقي 3 أيام</span>
+</td>
+<td class="px-space-md">
+<span class="font-label-lg text-label-lg text-primary font-mono font-semibold">2,850 ر.س</span>
+</td>
+<td class="px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+                      طلب استلام
+                    </span>
+</td>
+<td class="px-space-md text-center">
+<div class="flex items-center justify-center gap-1.5">
+<button class="px-3 py-1.5 rounded-lg bg-surface-container text-primary font-label-sm text-label-sm hover:bg-surface-container-high transition-colors" type="button">
+                        جدولة السائق
+                      </button>
+<button class="p-1.5 rounded-lg text-outline hover:text-error hover:bg-surface-container transition-colors" title="تحويل فوري للسكن" type="button">
+<span class="material-symbols-outlined text-label-lg">warehouse</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors h-16">
+<td class="px-space-md">
+<div class="flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of an experienced Asian housemaid from Philippines, professional appearance, soft natural lighting, polite demeanor." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvXci4X10tynJ078KR80ENPqR7qItwMS-C9TcesBjXHmk-S3K9OTaoBcrmF1JlnJd2dG8FWlZf4VwjRRCuaTD5fLuyKZsRvYToehmEIRd1m0y2dskwhNlbBlPnFs_WgtWakJ4303awD0cRL-9EIsm6vi04irOZOMCZALhBXXe-dUkNXBXYY5NGVWJauJlRlX2YNBvjX-mpr1MIuakkj-GzwgDKmlN3Ct30SBsW3Fkm">
+<div>
+<div class="font-label-lg text-label-lg text-primary">رووانا سانتوس ديل</div>
+<div class="font-label-sm text-label-sm text-outline font-mono">CNT-2024-9103</div>
+</div>
+</div>
+</td>
+<td class="px-space-md">
+<div class="font-label-lg text-label-lg text-on-surface">د. مها إبراهيم الخالدي</div>
+<div class="font-label-sm text-label-sm text-outline">الرياض - حي حطين</div>
+</td>
+<td class="px-space-md">
+<div class="font-label-lg text-label-lg text-on-surface font-semibold">18 فبراير 2025</div>
+<span class="font-label-sm text-label-sm text-outline">متبقي 5 أيام</span>
+</td>
+<td class="px-space-md">
+<span class="font-label-lg text-label-lg text-primary font-mono font-semibold">3,200 ر.س</span>
+</td>
+<td class="px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
+                      قيد التفاوض
+                    </span>
+</td>
+<td class="px-space-md text-center">
+<div class="flex items-center justify-center gap-1.5">
+<button class="px-3 py-1.5 rounded-lg bg-surface-container text-primary font-label-sm text-label-sm hover:bg-surface-container-high transition-colors" type="button">
+                        تواصل واتساب
+                      </button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors h-16">
+<td class="px-space-md">
+<div class="flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Close-up professional portrait of an Ethiopian female caretaker, neat corporate attire, soft diffused indoor daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBotiQyJrqcHa6Uvy_5S5w3yDraF1OmJS49SM3rf011gTD47qlBFxwneK4y7LySKD-MdFhQyFKypk8gu7BtIXIv_9lw81EH_h0h3FsOd3Db-7JjBeXjQPWVzh3LW_I8JoMlACSX8ZZu4S6ifC9GRak1qyoh_JFewKDB9aH4oHvLCID78K3R6LJr7Npr7aQJc9AhNMVSCxzT7d_hDUCDcQHwbVkY__pt7pYmU8sXuFYQ">
+<div>
+<div class="font-label-lg text-label-lg text-primary">ألماز تاديسي هايلي</div>
+<div class="font-label-sm text-label-sm text-outline font-mono">CNT-2024-5520</div>
+</div>
+</div>
+</td>
+<td class="px-space-md">
+<div class="font-label-lg text-label-lg text-on-surface">سلطان بدر السبيعي</div>
+<div class="font-label-sm text-label-sm text-outline">جدة - حي الأندلس</div>
+</td>
+<td class="px-space-md">
+<div class="font-label-lg text-label-lg text-on-surface font-semibold">19 فبراير 2025</div>
+<span class="font-label-sm text-label-sm text-outline">متبقي 6 أيام</span>
+</td>
+<td class="px-space-md">
+<span class="font-label-lg text-label-lg text-primary font-mono font-semibold">2,700 ر.س</span>
+</td>
+<td class="px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
+                      موافقة مبدئية
+                    </span>
+</td>
+<td class="px-space-md text-center">
+<div class="flex items-center justify-center gap-1.5">
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" type="button">
+                        إصدار الملحق
+                      </button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-space-sm bg-surface-container-low flex items-center justify-between text-outline font-label-sm text-label-sm">
+<span class="">عرض 4 عقود من إجمالي 11 عقداً تنتهي هذا الشهر</span>
+<a class="text-secondary font-semibold hover:underline flex items-center gap-1" href="#">
+<span class="">عرض سجل جميع العقود المنتهية</span>
+<span class="material-symbols-outlined text-label-md">arrow_back</span>
+</a>
+</div>
+</div>
+<!-- Payroll & Bank Compliance Summary Card -->
+<div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-headline-sm">payments</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-primary">ملخص مسيرات الرواتب لشهر فبراير</h3>
+<span class="font-label-sm text-label-sm text-outline">نظام حماية الأجور (WPS) والتحويلات البنكية المعتمدة</span>
+</div>
+</div>
+<button class="px-space-md py-1.5 rounded-lg bg-secondary text-on-secondary font-label-sm text-label-sm shadow-sm hover:bg-on-secondary-container transition-colors" type="button">
+              تحميل ملف الرواتب للمصرف (WPS)
+            </button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-xs">
+<div class="p-space-md rounded-lg bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-outline">الرواتب المودعة للمستفيدات</span>
+<div class="my-1 font-headline-md text-headline-md text-secondary font-bold">124,500 ر.س</div>
+<span class="font-label-sm text-label-sm text-outline">تم تسليم 83 عاملة بنجاح</span>
+</div>
+<div class="p-space-md rounded-lg bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-outline">المبالغ قيد المطابقة البنكية</span>
+<div class="my-1 font-headline-md text-headline-md text-primary font-bold">9,000 ر.س</div>
+<span class="font-label-sm text-label-sm text-outline">6 عاملات (قيد التأكيد البنكي)</span>
+</div>
+<div class="p-space-md rounded-lg bg-error-container/20 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-error font-semibold">رواتب معلقة / متأخرة</span>
+<span class="material-symbols-outlined text-error text-label-lg">error_outline</span>
+</div>
+<div class="my-1 font-headline-md text-headline-md text-error font-bold">0 ر.س</div>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">نسبة الالتزام 100% (أخضر مساند)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Secondary Operational Column: Online Portal Leads + Realtime Audit Feed (4 Cols) -->
+<div class="xl:col-span-4 flex flex-col gap-space-lg">
+<!-- Online Portal New Leads -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-headline-sm text-primary">devices</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">طلبات الموقع الإلكتروني</h3>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-primary font-label-sm text-label-sm font-bold">9 جديدة</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Lead 1 -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1.5 hover:bg-surface-container transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-primary font-semibold">هند عبدالعزيز التويجري</span>
+<span class="font-label-sm text-label-sm text-outline">منذ 18 دقيقة</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-label-md text-secondary">cleaning_services</span>
+<span class="">تأجير شهري • عاملة فلبينية • الرياض</span>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-label-sm font-mono text-outline">0505****89</span>
+<button class="px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" type="button">
+                  تحويل لمسؤول التأجير
+                </button>
+</div>
+</div>
+<!-- Lead 2 -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1.5 hover:bg-surface-container transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-primary font-semibold">م. تركي مسفر الدوسري</span>
+<span class="font-label-sm text-label-sm text-outline">منذ 42 دقيقة</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-label-md text-primary">flight_takeoff</span>
+<span class="">استقدام مباشر • كينيا • الدمام</span>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-label-sm font-mono text-outline">0552****14</span>
+<button class="px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" type="button">
+                  تحويل للاستقدام
+                </button>
+</div>
+</div>
+<!-- Lead 3 -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1.5 hover:bg-surface-container transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-primary font-semibold">ابتسام سليمان الراجحي</span>
+<span class="font-label-sm text-label-sm text-outline">منذ ساعة</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-label-md text-secondary">elderly</span>
+<span class="">تأجير سنوي • رعاية كبار سن • القصيم</span>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-label-sm font-mono text-outline">0541****67</span>
+<button class="px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" type="button">
+                  تحويل لمسؤول التأجير
+                </button>
+</div>
+</div>
+</div>
+<a class="text-center font-label-sm text-label-sm text-primary hover:text-secondary font-semibold py-1" href="#">
+            مشاهدة جميع الطلبات الواردة (9)
+          </a>
+</div>
+<!-- Realtime Internal Audit Feed -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-headline-sm text-secondary">history</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">سجل العمليات الإدارية الفوري</h3>
+</div>
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+</div>
+<div class="relative flex flex-col gap-space-md pr-3 before:absolute before:right-1.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-high">
+<!-- Log Item 1 -->
+<div class="relative flex flex-col gap-0.5 pr-4">
+<div class="absolute right-[-17px] top-1 w-2.5 h-2.5 rounded-full bg-secondary ring-4 ring-surface-container-lowest"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-semibold">اعتماد فحص طبي ومطابقة</span>
+<span class="font-label-sm text-label-sm text-outline">10:14 ص</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">
+                قام الموظف <strong class="text-on-surface">سالم القرني</strong> بتسجيل الفحص الطبي للعاملة ماري لين تمهيداً للإفراج السكني.
+              </p>
+</div>
+<!-- Log Item 2 -->
+<div class="relative flex flex-col gap-0.5 pr-4">
+<div class="absolute right-[-17px] top-1 w-2.5 h-2.5 rounded-full bg-primary ring-4 ring-surface-container-lowest"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-semibold">تأكيد حجز طيران وقبول وكالة</span>
+<span class="font-label-sm text-label-sm text-outline">09:48 ص</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">
+                مكتب كولومبو - سريلانكا: تم إصدار تذكرة طيران للعقد <span class="font-mono text-xs">#REC-419</span> (وصول مطار الرياض غداً).
+              </p>
+</div>
+<!-- Log Item 3 -->
+<div class="relative flex flex-col gap-0.5 pr-4">
+<div class="absolute right-[-17px] top-1 w-2.5 h-2.5 rounded-full bg-error ring-4 ring-surface-container-lowest"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-error font-semibold">تسجيل بلاغ استبدال</span>
+<span class="font-label-sm text-label-sm text-outline">08:50 ص</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">
+                العميل <span class="text-on-surface">عمر باخشوين</span> طلب استبدال العاملة بالعقد <span class="font-mono text-xs">#CNT-1940</span> لعدم إتقان الطبخ.
+              </p>
+</div>
+<!-- Log Item 4 -->
+<div class="relative flex flex-col gap-0.5 pr-4">
+<div class="absolute right-[-17px] top-1 w-2.5 h-2.5 rounded-full bg-surface-tint ring-4 ring-surface-container-lowest"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-semibold">تسوية مالية إلكترونية</span>
+<span class="font-label-sm text-label-sm text-outline">08:15 ص</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">
+                سداد دفعة مقدمة بمبلغ 4,500 ر.س لعقد تأجير شهري جديد بواسطة العميل عبدالله الغامدي.
+              </p>
+</div>
+</div>
+<button class="w-full py-2 rounded-lg bg-surface-container text-primary font-label-sm text-label-sm hover:bg-surface-container-high transition-colors" type="button">
+            فتح كامل سجل تدقيق العمليات (Audit Trail)
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div></main></div>
+
+
+<div id="sidebarBackdrop" class="hidden fixed inset-0 bg-black/40 z-40"></div><script src="/static/app.js"></script></html>

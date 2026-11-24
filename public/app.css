@@ -1,0 +1,10 @@
+html,body{margin:0;padding:0}
+@media (max-width:1023px){
+  #shell{padding-right:0!important}
+  #topbar{right:0!important}
+  #sidebar{transform:translateX(100%);transition:transform .25s ease;z-index:60!important}
+  #sidebar.open{transform:none}
+  main{overflow-x:hidden}
+}
+@media (min-width:1024px){#menuBtn{display:none}}
+@media (max-width:639px){#topbar .text-left{display:none}#topbar{padding-left:.75rem;padding-right:.75rem}}

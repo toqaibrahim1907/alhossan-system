@@ -1,0 +1,12 @@
+node_modules/
+*.db
+*.db-journal
+.env
+design/
+src/
+shot*.sh
+diagnose.js
+gen_cfg.py
+build_pages.py
+import-site.js
+.DS_Store
