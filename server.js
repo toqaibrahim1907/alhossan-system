@@ -204,6 +204,9 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
  if(!(await store.count())){
   if(process.env.SEED_DEMO!=='true'){await store.bulk([['users',{name:'المدير',login:'admin@alhassan.sa',role:'المدير',employee:'المدير',status:'active',source:'النظام',created:today(),hash:hashPw('1234')}]]);console.log('أنشئ مستخدم المدير admin@alhassan.sa / 1234')}
   else{const rows=[];for(const [e,l] of Object.entries(seedAll))for(const r of l)rows.push([e,r,r.created||'']);await store.bulk(rows)}}
+ const usL=await list('users',0),adm=usL.find(u=>u.login==='admin@alhassan.sa');
+ if(!adm){await store.insert('users',{name:'المدير',login:'admin@alhassan.sa',role:'المدير',employee:'المدير',status:'active',source:'النظام',created:today(),hash:hashPw('1234')},today());console.log('أنشئ مستخدم المدير admin@alhassan.sa / 1234')}
+ else if(process.env.ADMIN_RESET==='1'){await upd(adm.id,{hash:hashPw('1234')});console.log('أعيد تعيين باسورد المدير إلى 1234')}
  for(const u of await list('users',0)){if(!u.hash)await upd(u.id,{hash:hashPw('1234')})}
  server.listen(process.env.PORT||3000,()=>console.log('up ('+store.name+') http://localhost:'+(process.env.PORT||3000)));
  checkExpiries();setInterval(checkExpiries,6*3600*1000);
