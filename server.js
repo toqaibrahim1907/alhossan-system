@@ -158,7 +158,9 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   const nm=sess.name,mo=today().slice(0,7);
   const ords=await list('orders',0),rnts=await list('rentals',0),cmps=await list('complaints',0),cls=await list('clients',0);
   const mineO=ords.filter(r=>r.assignee===nm),mineR=rnts.filter(r=>r.assignee===nm),mineC=cmps.filter(r=>r.assignee===nm),mineCl=cls.filter(r=>r.assignee===nm);
+  const mineSR=(await list('site_requests',0)).filter(r=>String(r.assignee||'')===String(sess.id)&&!['مكتمل','معتذر عنه'].includes(r.status));
   const tasks=[
+   ...mineSR.slice(0,4).map(r=>({kind:r.service==='التأجير'?'طلب تأجير':'طلب استقدام',label:(r.id||'')+' — '+(r.customer_name||''),sub:'من الموقع — '+(r.status||''),link:'/website-hub'})),
    ...mineO.filter(r=>!['delivery','warranty','done'].includes(r.stage)).slice(0,6).map(r=>({kind:'طلب استقدام',label:(r.no||'')+' — '+(r.client||''),sub:'المرحلة: '+(({new:'طلب جديد',select:'اختيار العاملة',contract:'التعاقد',visa:'التأشيرة',travel:'السفر',arrival:'الوصول'})[r.stage]||r.stage||''),link:'/recruitment-workflow'})),
    ...mineR.filter(r=>r.status!=='ended').slice(0,4).map(r=>({kind:'عقد إيجار',label:(r.no||'')+' — '+(r.client||''),sub:r.worker||'',link:'/rental-contracts'})),
    ...mineC.filter(r=>r.status!=='closed').slice(0,4).map(r=>({kind:'شكوى',label:(r.client||r.phone||'')+' — '+(r.subject||'').slice(0,40),sub:'مفتوحة',link:'/complaints-disputes'}))].slice(0,10);

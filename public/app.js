@@ -219,7 +219,17 @@ if(location.pathname==='/dashboard'||location.pathname==='/'){setTimeout(async()
   if(t==='تجاوزت 60 يوماً')e.textContent='طلبات في مرحلة التأشيرة';
   if(t.startsWith('مطلوب التواصل مع مكاتب'))e.textContent='متابعة المكاتب الخارجية للطلبات المتأخرة';
   if(t.startsWith('طلب استبدال'))e.textContent='شكاوى غير مغلقة';
- })},700)}
+ });
+ {const sec=[...document.querySelectorAll('h2')].find(e=>e.textContent.includes('توزيع الطاقة'));
+  if(sec){const card=sec.closest('div.rounded-xl')||sec.parentElement;
+   const rented=w.filter(x=>x.status==='rented').length,avail=w.filter(x=>x.status==='available'||x.status==='متاحة فوري').length,housed=h.length,tot=rented+avail+housed,C=2*Math.PI*38;
+   const svg=[...card.querySelectorAll('svg')].find(s=>s.querySelectorAll('circle').length===4),cir=svg?svg.querySelectorAll('circle'):[];let off=0;
+   [rented,avail,housed].forEach((v,i)=>{const len=tot?+(v/tot*C).toFixed(1):0;const c=cir[i+1];if(c){c.setAttribute('stroke-dasharray',len+' '+C.toFixed(1));c.setAttribute('stroke-dashoffset',String(-off))}off+=len});
+   const big=card.querySelector('.absolute.inset-0 .font-headline-xl');if(big)big.textContent=tot;
+   const sub=[...card.querySelectorAll('span')].find(e=>e.textContent.includes('معدلات تشغيل'));if(sub)sub.textContent='معدلات تشغيل '+tot+' عاملة في الفروع والسكن';
+   card.querySelectorAll('.grid.grid-cols-3>div').forEach((d,i)=>{const v=[rented,avail,housed][i];const num=d.querySelector('.font-headline-sm');if(num)num.textContent=v;const pct=d.querySelector('.text-outline');if(pct)pct.textContent=(tot?Math.round(v/tot*1000)/10:0)+'%'})
+  }}
+ },700)}
 
 
 if(location.pathname==='/worker-lifecycle'){setTimeout(async()=>{const h=await G('housing');const av=h.filter(x=>(x.purpose||'').includes('متاحة')).length;

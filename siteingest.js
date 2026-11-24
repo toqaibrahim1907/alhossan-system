@@ -5,21 +5,22 @@ module.exports=function(store,list,today){
  const strip=o=>{const{id:_i,_rid:_r,...x}=o;return x};
  async function pickAssignee(kind){
   try{
-   const us=(await list('users',0)).filter(u=>u.status!=='disabled'&&u.role!=='المدير');
-   if(!us.length)return null;
+   const all=(await list('users',0)).filter(u=>u.status!=='disabled');
+   const us=all.filter(u=>u.role!=='المدير');
    const pref=us.filter(u=>kind==='rent'?/إيجار/.test(u.role||''):kind==='cmp'?/خدمة عملاء/.test(u.role||''):/استقدام|مبيعات/.test(u.role||''));
-   const pool=pref.length?pref:us;
+   const pool=pref.length?pref:all.filter(u=>u.role==='المدير');
+   if(!pool.length)return null;
    const s=await store.settings();const key='assign_rr_'+kind;
    const i=(parseInt(s[key]||'0',10)||0)%pool.length;
    await store.setSetting(key,String(i+1));
    const u=pool[i];
-   return {name:u.employee||u.name,uid:u.id,uname:u.name};
+   return {name:u.name,uid:u.id,uname:u.name};
   }catch(e){return null}
  }
  async function notify(p,text,link){try{await store.insert('notifications',{user:p.uname,text,link,read:0,created:today()},today())}catch(e){}}
  async function ingestRequest(q){
   const sid=String(q.id);
-  const name=String(q.customer_name||'').trim(),phone=String(q.mobile||'').trim(),rent=/تأجير/.test(q.service||'');
+  const name=String(q.customer_name||'').trim(),phone=String(q.mobile||'').trim(),rent=/تأجير|rental/i.test(q.service||'');
   const note=(rent?'طلب تأجير من الموقع. ':'')+(q.notes||'');
   const picked=await pickAssignee(rent?'rent':'rec');const asg=picked?picked.name:'';
   const clients=await list('clients',0);
@@ -44,7 +45,7 @@ module.exports=function(store,list,today){
  async function backfill(){
   try{
    for(const r of (await list('site_requests',0)).filter(x=>!x.assignee)){
-    const rent=/تأجير/.test(r.service||'');const p=await pickAssignee(rent?'rent':'rec');if(!p)break;
+    const rent=/تأجير|rental/i.test(r.service||'');const p=await pickAssignee(rent?'rent':'rec');if(!p)break;
     await store.update(r._rid||r.id,{...strip(r),assignee:String(p.uid)});
     await notify(p,'طلب من الموقع اتسند لك: '+(r.customer_name||'')+' ('+(rent?'تأجير':'استقدام')+')','/site-admin/requests.html');
    }
