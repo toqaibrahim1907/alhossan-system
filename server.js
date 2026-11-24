@@ -3,7 +3,7 @@ const {store,USE_SB,SB_URL,SB_KEY}=require('./store.js');
 const seedAll=require('./seed.js');
 const stripId=r=>{const {id,_rid,...x}=r;return x};
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.mp4':'video/mp4','.webm':'video/webm','.json':'application/json; charset=utf-8'};
-const send=(res,c,b,ct='application/json')=>{res.writeHead(c,{'content-type':ct+'; charset=utf-8'});res.end(typeof b==='string'?b:JSON.stringify(b))};
+const send=(res,c,b,ct='application/json')=>{res.writeHead(c,{'content-type':ct+'; charset=utf-8','cache-control':'no-store'});res.end(typeof b==='string'?b:JSON.stringify(b))};
 const body=req=>new Promise(r=>{let b='';req.on('data',c=>b+=c);req.on('end',()=>r(b?JSON.parse(b):{}))});
 const list=(e,a)=>store.list(e,a);
 const crypto=require('node:crypto');
@@ -65,7 +65,7 @@ async function checkExpiries(){
 }
 const logm=async(t,who,src,worker)=>ins('movements',{text:t,who:who||'النظام',source:src||'النظام',worker:worker||'',created:today()});
 const site=require('./siteapi.js')({store,list,today,send,can});
-function serveStatic(res,base,rel){const r=path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[\/\\])+/,'');const ff=path.join(base,r);if(!ff.startsWith(base))return send(res,403,{error:'x'});fs.readFile(ff,(er,d)=>{if(er||d===undefined){if(!er&&d===undefined){}res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':types[path.extname(ff).toLowerCase()]||'application/octet-stream'});res.end(d)})}
+function serveStatic(res,base,rel){const r=path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[\/\\])+/,'');const ff=path.join(base,r);if(!ff.startsWith(base))return send(res,403,{error:'x'});fs.readFile(ff,(er,d)=>{if(er||d===undefined){if(!er&&d===undefined){}res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':types[path.extname(ff).toLowerCase()]||'application/octet-stream','cache-control':'public, max-age=3600'});res.end(d)})}
 async function toHousing(w,purpose,src){if(!(await list('housing',0)).some(h=>h.name===w.name))await ins('housing',{name:w.name,building:'سكن النرجس',room:'غرفة 1',capacity:4,purpose,entry:today(),days:0,cost:350,status:'in',source:src,created:today()});await upd(w.id,{status:'housed'});await logm('دخول '+w.name+' إلى السكن: '+purpose,null,src,w.name)}
 async function outHousing(w,status,why,src){for(const h of (await list('housing',0)).filter(h=>h.name===w.name))await store.archive(h.id,'housing');await upd(w.id,{status});await logm('خروج '+w.name+' من السكن: '+why,null,src,w.name)}
 const STAGES=['new','select','contract','visa','travel','arrival','delivery','warranty','done'];
@@ -198,7 +198,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   return send(res,404,{error:'not found'})}
  if(u==='/')u='/dashboard';
  const f=u.startsWith('/static/')?path.join(__dirname,'public',path.basename(u)):path.join(__dirname,'pages',u.slice(1).replace(/[^a-z-]/g,'')+'.html');
- fs.readFile(f,(er,d)=>{if(er){res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':types[path.extname(f)]||'text/plain'});res.end(d)})}catch(err){send(res,String(err.message).includes('غير')?409:500,{error:String(err.message||err)})}});
+ fs.readFile(f,(er,d)=>{if(er){res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':types[path.extname(f)]||'text/plain','cache-control':f.endsWith('.html')?'no-store':'public, max-age=3600'});res.end(d)})}catch(err){send(res,String(err.message).includes('غير')?409:500,{error:String(err.message||err)})}});
 
 (async()=>{try{await store.init();if(site.backfill)site.backfill().catch(e=>console.log('backfill:',e.message));
  if(!(await store.count())){
