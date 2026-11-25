@@ -7,16 +7,59 @@ $('#menuBtn')&&$('#menuBtn').addEventListener('click',()=>openSb(true));
 $('#sidebarClose')&&$('#sidebarClose').addEventListener('click',()=>openSb(false));
 bd&&bd.addEventListener('click',()=>openSb(false));
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();const i=$('#topbar input');i&&i.focus()}});
-// ---- global search -> goes to workers list with query
+// ---- live Hijri + Gregorian date in topbar (all pages)
+{const tb=$('#topbar');if(tb){const sps=[...tb.querySelectorAll('span')].filter(e=>!e.children.length);const hi=sps.find(e=>/هـ\s*$/.test(e.textContent.trim())),gr=sps.find(e=>/م\s*$/.test(e.textContent.trim()));
+ try{const now=new Date();if(hi)hi.textContent=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(now);if(gr)gr.textContent=new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric'}).format(now)+' م'}catch(e){}}}
+// ---- global topbar search: live dropdown across clients/workers/orders/rentals
 const gs=$('#topbar input');
-gs&&gs.addEventListener('keydown',e=>{if(e.key==='Enter'&&gs.value.trim())0});
+if(gs){let dd=null,tm=null;
+ const close=()=>{if(dd){dd.remove();dd=null}};
+ const show=L=>{close();if(!L.length)return;dd=document.createElement('div');dd.className='absolute top-full mt-1 right-0 left-0 bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/30 overflow-hidden z-50';
+  dd.innerHTML=L.map(x=>`<a href="${x.href}" class="flex items-center justify-between px-space-md py-2 hover:bg-surface-container-low transition-colors border-b border-surface-container-high/40 last:border-0"><span class="font-label-md text-label-md text-on-surface">${x.t}</span><span class="px-2 py-0.5 rounded-full bg-surface-container-high/60 font-label-sm text-label-sm text-outline">${x.tag}</span></a>`).join('');
+  (gs.closest('.relative')||gs.parentElement).appendChild(dd)};
+ gs.addEventListener('input',()=>{clearTimeout(tm);const q=gs.value.trim();if(q.length<2)return close();tm=setTimeout(async()=>{try{
+  const escH=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const[w,c,o,r]=await Promise.all([G('workers'),G('clients'),G('orders'),G('rentals')]);const Q=q.toLowerCase();const m=(...vs)=>vs.some(v=>String(v||'').toLowerCase().includes(Q));const L=[];
+  c.filter(x=>m(x.name,x.phone,x.city,x.idno)).slice(0,4).forEach(x=>L.push({t:escH(x.name||'')+(x.phone?' • '+escH(x.phone):''),tag:'عميل',href:'/client-file?id='+x.id}));
+  w.filter(x=>m(x.name,x.nationality,x.passport,x.iqama,x.ref)).slice(0,4).forEach(x=>L.push({t:escH(x.name||'')+(x.nationality?' • '+escH(x.nationality):''),tag:'عاملة',href:'/rental-workers?q='+encodeURIComponent(x.name||'')}));
+  o.filter(x=>m(x.no,x.client,x.phone,x.worker)).slice(0,3).forEach(x=>L.push({t:escH((x.no||'')+' '+(x.client||'')),tag:'طلب استقدام',href:'/recruitment-workflow?q='+encodeURIComponent(x.no||x.client||'')}));
+  r.filter(x=>m(x.no,x.client,x.phone,x.worker)).slice(0,3).forEach(x=>L.push({t:escH((x.no||'')+' '+(x.client||'')),tag:'عقد تأجير',href:'/rental-contracts?q='+encodeURIComponent(x.no||x.client||'')}));
+  show(L)}catch(e){}},250)});
+ gs.addEventListener('keydown',e=>{if(e.key==='Enter'&&gs.value.trim()){location.href='/clients?q='+encodeURIComponent(gs.value.trim())}});
+ document.addEventListener('click',e=>{if(dd&&!dd.contains(e.target)&&e.target!==gs)close()});}
+// ---- live sidebar badges
+setTimeout(async()=>{try{const[w,o,cm]=await Promise.all([G('workers'),G('orders'),G('complaints')]);
+ const b=(p,t)=>{const a=document.querySelector('a[data-path="'+p+'"] span.rounded-full');if(a)a.textContent=t};
+ b('rental-workers',w.length);b('recruitment-workflow',o.filter(x=>!['delivery','warranty'].includes(x.stage)).length);
+ b('complaints-disputes',cm.filter(x=>x.status!=='closed'&&x.status!=='مغلقة').length+' جديدة')}catch(e){}},800);
 
 
 if(location.pathname==='/dashboard'||location.pathname==='/'){
  (async()=>{const g=async e=>(await (await fetch('/api/'+e)).json());
   const [w,o,h,c]=await Promise.all([g('workers'),g('orders'),g('housing'),g('complaints')]);
   const map={'إجمالي القوى العاملة':w.length,'جاهزة للتأجير الفوري':w.filter(x=>x.avail==='rent'&&x.status==='available').length,'عاملات مؤجرات حالياً':w.filter(x=>x.status==='rented').length,'النزيلات بالسكن الداخلي':h.length,'عقود استقدام نشطة':o.filter(x=>!['delivery','warranty'].includes(x.stage)).length,'تأشيرات تحتاج متابعة':o.filter(x=>x.stage==='visa').length,'الشكاوى والملاحظات':c.filter(x=>x.status!=='closed').length};
-  document.querySelectorAll('span.font-label-sm').forEach(sp=>{const t=sp.textContent.trim();if(t in map){const n=sp.closest('div.rounded-xl')&&sp.closest('div.rounded-xl').querySelector('.font-headline-xl');if(n)n.textContent=map[t]}})})();
+  map['جاهزة للتأجير الفوري']=w.filter(x=>x.status==='available'||x.status==='متاحة فوري').length;
+  map['طلبات البوابة الجديدة']=map['طلبات الموقع الجديدة']=await g('site_requests').then(r=>r.filter(x=>x.status==='لم يتم التواصل'||x.status==='new').length).catch(()=>0);
+  document.querySelectorAll('span.font-label-sm').forEach(sp=>{const t=sp.textContent.trim();if(t in map){const n=sp.closest('div.rounded-xl')&&sp.closest('div.rounded-xl').querySelector('.font-headline-xl');if(n)n.textContent=map[t]}});
+  // live greeting + summary + update time
+  try{const me=await fetch('/api/me').then(r=>r.json()).catch(()=>null);const h1=document.querySelector('main h1');
+   if(h1&&me&&me.name){const hr=new Date().getHours();h1.textContent=(hr<12?'صباح الخير':'مساء الخير')+'، '+me.name}
+   const p0=[...document.querySelectorAll('main p')].find(x=>x.textContent.includes('إجراء'));
+   if(p0){const rnts=await g('rentals').catch(()=>[]);const d7=new Date(Date.now()+7*864e5).toISOString().slice(0,10);const exp=rnts.filter(x=>x.end&&x.end<=d7&&x.status!=='ended').length;const opc=map['الشكاوى والملاحظات']||0;
+    p0.innerHTML='لديك <strong class="text-secondary-fixed font-semibold">'+(exp+map['عقود استقدام نشطة']+opc)+' إجراءً متابعاً</strong>: '+map['عقود استقدام نشطة']+' طلب استقدام نشط، '+exp+' عقد تأجير ينتهي خلال 7 أيام، '+opc+' شكوى مفتوحة.'}
+   const upd=[...document.querySelectorAll('main span')].find(e=>e.textContent.includes('التحديث الأخير'));if(upd)upd.textContent='| آخر تحديث: '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){}
+  // live expiring-contracts table
+  try{const cap=[...document.querySelectorAll('span')].find(e=>/عقود من إجمالي/.test(e.textContent));const tb2=cap&&cap.closest('div.rounded-xl').querySelector('tbody');
+   if(tb2){const rnts=await g('rentals').catch(()=>[]);const escH=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const d30=new Date(Date.now()+30*864e5).toISOString().slice(0,10);const exp=rnts.filter(x=>x.end&&x.status!=='ended'&&x.end<=d30).sort((a,b)=>String(a.end).localeCompare(String(b.end)));
+    tb2.innerHTML=exp.slice(0,5).map(x=>{const dl=Math.ceil((new Date(x.end)-Date.now())/864e5);const pill=dl<=3?'bg-error-container text-error':dl<=7?'bg-tertiary-fixed text-on-tertiary-fixed-variant':'bg-surface-container-high text-on-surface-variant';
+     return `<tr class="hover:bg-surface-container-low/50 transition-colors h-16"><td class="px-space-md"><div class="font-label-lg text-label-lg text-primary">${escH(x.worker||'—')}</div><div class="font-label-sm text-label-sm text-outline font-mono">${escH(x.no||'')}</div></td><td class="px-space-md"><div class="font-label-lg text-label-lg text-on-surface">${escH(x.client||'')}</div><div class="font-label-sm text-label-sm text-outline">${escH(x.city||'')}</div></td><td class="px-space-md"><div class="font-label-lg text-label-lg ${dl<=3?'text-error font-semibold':'text-on-surface'}">${escH(x.end)}</div><span class="font-label-sm text-label-sm text-outline">${dl>0?'متبقي '+dl+' يوم':'منتهٍ'}</span></td><td class="px-space-md"><span class="font-label-lg text-label-lg text-primary font-mono font-semibold">${x.price?Number(x.price).toLocaleString('en-US')+' ر.س':'—'}</span></td><td class="px-space-md"><span class="px-2.5 py-1 rounded-full ${pill} font-label-sm text-label-sm">${dl<=0?'منتهٍ':'بانتظار التجديد'}</span></td><td class="px-space-md text-center"><a href="/rental-contracts?q=${encodeURIComponent(x.no||'')}" class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary transition-colors inline-block">إدارة العقد</a></td></tr>`}).join('')||'<tr><td colspan="6" class="px-space-md py-6 text-center text-outline font-label-md">لا توجد عقود تنتهي خلال 30 يوماً</td></tr>';
+    cap.textContent='عرض '+Math.min(5,exp.length)+' عقود من إجمالي '+exp.length+' عقداً تنتهي خلال 30 يوماً'}}catch(e){}
+  // live operations feed
+  try{const fh3=[...document.querySelectorAll('h3')].find(e=>e.textContent.includes('سجل العمليات'));const card=fh3&&fh3.closest('div.rounded-xl');const list=card&&[...card.querySelectorAll('div')].find(d=>d.className.includes('before:absolute'));
+   if(list){const mv=await g('movements').catch(()=>[]);const escH=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    list.innerHTML=mv.slice(-6).reverse().map(m=>`<div class="relative flex flex-col gap-0.5 pr-4"><div class="absolute right-[-17px] top-1 w-2.5 h-2.5 rounded-full bg-secondary ring-4 ring-surface-container-lowest"></div><div class="flex items-center justify-between"><span class="font-label-md text-label-md text-primary font-semibold">${escH(m.text||'')}</span><span class="font-label-sm text-label-sm text-outline">${escH(m.created||'')}</span></div><p class="font-label-sm text-label-sm text-on-surface-variant">${escH((m.who?m.who+' • ':'')+(m.worker||''))}</p></div>`).join('')||'<div class="text-outline font-label-md text-center py-4">لا توجد حركات مسجلة بعد</div>'}}catch(e){}
+ })();
 }
 
 // hide website (portal) bits everywhere: out of scope
@@ -301,7 +344,7 @@ async function cfileView(){const id=+new URLSearchParams(location.search).get('i
  if(!mo.length&&!mr.length)TPLS.push(
   ['متابعة استفسار','هلا وغلا {n} 🌹 شكراً لتواصلك مع الحصان. إذا لسه تدورين على عاملة، عندنا خيارات جاهزة توصل لك على طول وبنخدمك بكل سرور. ردي علينا ونرتب لك اللي يناسبك.']);
  const waSec=`<div class="flex flex-wrap items-center gap-2"><select id="waT" class="px-3 py-2 bg-surface-container-low rounded-lg text-label-md">${TPLS.map((t,i)=>`<option value="${i}">${t[0]}</option>`).join('')}</select><button id="waGo" type="button" class="px-3 py-2 rounded-lg bg-secondary-container text-on-secondary-container text-label-md flex items-center gap-1"><span class="material-symbols-outlined text-body-md">chat</span>فتح واتساب برسالة جاهزة</button><span class="text-outline text-label-sm">${esc(c.phone||'لا يوجد جوال مسجل')}</span></div>`;
- box.innerHTML=`<div class="grid lg:grid-cols-3 gap-gutter"><div class="lg:col-span-3 bg-surface-container-lowest rounded-xl shadow-sm p-space-md"><div class="font-headline-md text-primary">${esc(c.name)}</div><div class="text-outline">${esc(c.type)} • هوية ${esc(c.idno)} • ${esc(c.phone)} • ${esc(c.city)} • المصدر: ${esc(c.source)}</div><div class="mt-2 flex gap-6"><span>المسدد: <b class="text-secondary">${fmt(paid)} ر.س</b></span><span>المستحق: <b class="text-error">${fmt(due)} ر.س</b></span></div></div>
+ box.innerHTML=`<div class="grid lg:grid-cols-3 gap-gutter"><div class="lg:col-span-3 bg-surface-container-lowest rounded-xl shadow-sm p-space-md"><div class="font-headline-md text-primary">${esc(c.name)}</div><div class="text-outline">${esc(c.type)} • هوية ${esc(c.idno)} • ${esc(c.phone)} • ${esc(c.city)} • المصدر: ${esc(c.source)}</div><div class="mt-2 flex gap-6"><span>المسدد: <b class="text-secondary">${fmt(paid)} ر.س</b></span><span>المستحق: <b class="text-error">${fmt(due)} ر.س</b></span></div><div class="mt-3 flex flex-wrap gap-2"><button id="cfNewOrder" type="button" class="px-3 py-2 rounded-lg bg-primary-container text-on-primary text-label-md flex items-center gap-1"><span class="material-symbols-outlined text-body-md">flight_land</span>طلب استقدام جديد</button><button id="cfNewRent" type="button" class="px-3 py-2 rounded-lg bg-secondary-container text-on-secondary-container text-label-md flex items-center gap-1"><span class="material-symbols-outlined text-body-md">history_edu</span>عقد إيجار جديد</button></div></div>
  ${sec('طلبات الاستقدام ('+mo.length+')',li(mo.map(o=>`<span>${esc(o.no)} • ${esc(o.job)}</span><span>${SN[SK.indexOf(o.stage)]||esc(o.stage)}</span>`)))}
  ${sec('عقود الإيجار ('+mr.length+')',li(mr.map(r=>`<span>${esc(r.no)} • ${esc(r.worker)}</span><span>${r.paid?'مسدد':'غير مسدد'} • ${fmt(r.price)}</span>`)))}
  ${sec('الشكاوى ('+mc.length+')',li(mc.map(x=>`<span>${esc(x.no)} • ${esc(x.subject)}</span><span>${({new:'جديدة',review:'قيد المراجعة',closed:'مغلقة'})[x.status]||esc(x.status)}</span>`)))}
@@ -310,6 +353,8 @@ async function cfileView(){const id=+new URLSearchParams(location.search).get('i
  ${sec('رسائل واتساب جاهزة',waSec)}
  ${sec('المرفقات والعقود الموقعة',li(ma.map(f=>`<a class="text-secondary" href="/api/attachments/${f.id}/file">${esc(f.filename)}</a><span class="text-outline">${esc(f.created)}</span>`))+'<input id="fu" type="file" class="mt-2">')}</div>`;
  $('#na').onclick=async()=>{const t=$('#nt').value.trim();if(!t)return;await api('/api/notes','POST',{client_id:id,text:t,by:me.name||'المستخدم الحالي',created:TODAY,source:'ملف العميل'});cfileView()};
+ $('#cfNewOrder').onclick=async()=>{const r=await api('/api/orders','POST',{no:'REC-'+Date.now().toString().slice(-6),client:c.name,phone:c.phone||'',job:'',nationality:'',stage:'new',visa:'',price:0,cost:0,msnd:'',eta:'',source:'ملف العميل',created:TODAY});if(r&&r.id)location.href='/recruitment-workflow?q='+encodeURIComponent(c.name);else alert('تعذر إنشاء الطلب')};
+ $('#cfNewRent').onclick=async()=>{const r=await api('/api/rentals','POST',{no:'RNT-'+Date.now().toString().slice(-6),client:c.name,phone:c.phone||'',worker:'',status:'active',start:TODAY,end:'',price:0,paid:false,source:'ملف العميل',created:TODAY});if(r&&r.id)location.href='/rental-contracts?q='+encodeURIComponent(c.name);else alert('تعذر إنشاء العقد')};
  $('#fuAdd').onclick=async()=>{await api('/api/notes','POST',{client_id:id,kind:$('#fuKind').value,text:$('#fuText').value.trim(),by:me.name||'موظف',created:TODAY,source:'متابعة عميل'});cfileView()};
  $('#waGo').onclick=()=>{const t=TPLS[+($('#waT').value||0)][1];const o0=mo[0]||{};const msg=t.split('{n}').join(c.name).split('{no}').join(o0.no||'').split('{st}').join(SN[SK.indexOf(o0.stage)]||o0.stage||'').split('{w}').join(o0.worker||'').split('{rno}').join(r0.no||'').split('{rend}').join(r0.end||'');let d=String(c.phone||'').replace(/\D/g,'');if(d.startsWith('0'))d='966'+d.slice(1);if(!d)return alert('لا يوجد رقم جوال للعميل');window.open('https://wa.me/'+d+'?text='+encodeURIComponent(msg),'_blank')};
  $('#fu').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6)return alert('الحد الأقصى 5MB');const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(f)});await api('/api/attachments','POST',{client_id:id,filename:f.name,type:f.type,data:d,created:TODAY,source:'ملف العميل'});cfileView()}}
@@ -685,3 +730,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){_hid=Date.
  if(document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  location.reload()});
 })();
+
