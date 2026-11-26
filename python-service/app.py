@@ -59,8 +59,10 @@ def validate_signed_url(value: str) -> None:
                     or supplied.path.startswith("/api/site-signed/"))
     if supplied.scheme != "https" or not allowed_path:
         raise HTTPException(status_code=400, detail="invalid_file_reference")
-    if SUPABASE_URL and supplied.netloc != urlparse(SUPABASE_URL).netloc:
-        raise HTTPException(status_code=400, detail="invalid_file_reference")
+    if SUPABASE_URL:
+        expected = SUPABASE_URL if "://" in SUPABASE_URL else "https://" + SUPABASE_URL
+        if supplied.netloc != urlparse(expected).netloc:
+            raise HTTPException(status_code=400, detail="invalid_file_reference")
 
 
 def encode_preview(raw: bytes) -> str | None:
