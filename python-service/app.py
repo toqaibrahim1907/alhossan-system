@@ -54,14 +54,12 @@ def require_service_secret(authorization: str | None) -> None:
 
 
 def validate_signed_url(value: str) -> None:
-    if not SUPABASE_URL:
-        raise HTTPException(status_code=503, detail="service_not_configured")
     supplied = urlparse(value)
-    expected = urlparse(SUPABASE_URL)
     allowed_path = (supplied.path.startswith("/storage/v1/object/sign/worker-cvs/")
                     or supplied.path.startswith("/api/site-signed/"))
-    if (supplied.scheme != "https" or supplied.netloc != expected.netloc
-            or not allowed_path):
+    if supplied.scheme != "https" or not allowed_path:
+        raise HTTPException(status_code=400, detail="invalid_file_reference")
+    if SUPABASE_URL and supplied.netloc != urlparse(SUPABASE_URL).netloc:
         raise HTTPException(status_code=400, detail="invalid_file_reference")
 
 
