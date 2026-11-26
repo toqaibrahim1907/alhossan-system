@@ -44,7 +44,7 @@ app = FastAPI(title="Rakaez CV Extraction", docs_url=None, redoc_url=None)
 class CreateJobRequest(BaseModel):
     signed_url: str = Field(min_length=30, max_length=4096)
     file_name: str = Field(min_length=1, max_length=240)
-    requested_by: str = Field(min_length=10, max_length=80)
+    requested_by: str = Field(min_length=1, max_length=80)
 
 
 def require_service_secret(authorization: str | None) -> None:
@@ -265,7 +265,7 @@ async def create_job(
 @app.get("/v1/jobs/{job_id}")
 async def get_job(
     job_id: str,
-    requested_by: str = Query(min_length=10, max_length=80),
+    requested_by: str = Query(min_length=1, max_length=80),
     authorization: str | None = Header(default=None),
 ) -> JSONResponse:
     require_service_secret(authorization)
