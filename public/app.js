@@ -41,9 +41,22 @@ if(location.pathname==='/dashboard'||location.pathname==='/'){
   map['جاهزة للتأجير الفوري']=w.filter(x=>x.status==='available'||x.status==='متاحة فوري').length;
   map['طلبات البوابة الجديدة']=map['طلبات الموقع الجديدة']=await g('site_requests').then(r=>r.filter(x=>x.status==='لم يتم التواصل'||x.status==='new').length).catch(()=>0);
   document.querySelectorAll('span.font-label-sm').forEach(sp=>{const t=sp.textContent.trim();if(t in map){const n=sp.closest('div.rounded-xl')&&sp.closest('div.rounded-xl').querySelector('.font-headline-xl');if(n)n.textContent=map[t]}});
-  // live greeting + summary + update time
+  // live greeting + summary + update time + role-based quick actions
   try{const me=await fetch('/api/me').then(r=>r.json()).catch(()=>null);const h1=document.querySelector('main h1');
    if(h1&&me&&me.name){const hr=new Date().getHours();h1.textContent=(hr<12?'صباح الخير':'مساء الخير')+'، '+me.name}
+   {const strip=document.querySelector('main .relative.z-10.flex.flex-wrap.items-center.gap-space-sm');
+    if(strip&&me){const P2=me.perm||[];const MGR=me.role==='المدير';const escH=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+     const BTN=[[2,'عقد استقدام جديد','flight_land','order'],[3,'عقد إيجار جديد','history_edu','rental'],[1,'إضافة عميل','person_add','/clients?add=1'],[4,'إضافة عاملة','badge','/rental-workers?add=1']];
+     strip.innerHTML=BTN.filter(([m])=>MGR||P2[m]).map(([m,l,i,k])=>k[0]==='/'?`<a href="${k}" class="flex items-center gap-space-xs px-space-md py-2.5 rounded-lg bg-surface-container-lowest text-primary font-label-lg text-label-lg shadow-md hover:bg-surface-container-low transition-all"><span class="material-symbols-outlined text-headline-sm text-secondary">${i}</span><span>${l}</span></a>`:`<button type="button" data-kind="${k}" class="qaPick flex items-center gap-space-xs px-space-md py-2.5 rounded-lg bg-surface-container-lowest text-primary font-label-lg text-label-lg shadow-md hover:bg-surface-container-low transition-all"><span class="material-symbols-outlined text-headline-sm text-secondary">${i}</span><span>${l}</span></button>`).join('');
+     strip.querySelectorAll('.qaPick').forEach(a=>a.onclick=async()=>{
+      let panel=document.querySelector('#qaPickPanel');if(panel){panel.remove();if(panel.dataset.kind===a.dataset.kind)return}
+      panel=document.createElement('div');panel.id='qaPickPanel';panel.dataset.kind=a.dataset.kind;panel.className='absolute top-full mt-2 left-0 lg:left-auto lg:right-0 lg:w-96 bg-surface-container-lowest text-on-surface rounded-xl shadow-xl border border-outline-variant/30 p-2 z-50 max-h-72 overflow-y-auto';
+      const cls=await g('clients').catch(()=>[]);
+      panel.innerHTML='<div class="px-2 py-1 font-label-md text-outline">اختر العميل:</div>'+(cls.map(c=>`<button data-id="${c.id}" class="w-full text-right px-3 py-2 rounded-lg hover:bg-surface-container-low font-label-md text-on-surface">${escH(c.name)} <span class="text-outline font-label-sm">${escH(c.phone||'')}</span></button>`).join('')||'<div class="px-3 py-2 text-outline font-label-md">لا يوجد عملاء بعد — أضيفي عميلًا أولًا</div>');
+      strip.parentElement.style.position='relative';strip.parentElement.appendChild(panel);
+      panel.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{const c=cls.find(x=>String(x.id)===String(b.dataset.id));const TD2=new Date().toISOString().slice(0,10);const post=(u,d)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json());
+       if(a.dataset.kind==='order'){await post('/api/orders',{no:'REC-'+Date.now().toString().slice(-6),client:c.name,phone:c.phone||'',job:'',nationality:'',stage:'new',visa:'',price:0,cost:0,msnd:'',eta:'',source:'لوحة التحكم',created:TD2});location.href='/recruitment-workflow'}
+       else{await post('/api/rentals',{no:'RNT-'+Date.now().toString().slice(-6),client:c.name,phone:c.phone||'',worker:'',status:'active',start:TD2,end:'',price:0,paid:false,source:'لوحة التحكم',created:TD2});location.href='/rental-contracts'}});});}}
    const p0=[...document.querySelectorAll('main p')].find(x=>x.textContent.includes('إجراء'));
    if(p0){const rnts=await g('rentals').catch(()=>[]);const d7=new Date(Date.now()+7*864e5).toISOString().slice(0,10);const exp=rnts.filter(x=>x.end&&x.end<=d7&&x.status!=='ended').length;const opc=map['الشكاوى والملاحظات']||0;
     p0.innerHTML='لديك <strong class="text-secondary-fixed font-semibold">'+(exp+map['عقود استقدام نشطة']+opc)+' إجراءً متابعاً</strong>: '+map['عقود استقدام نشطة']+' طلب استقدام نشط، '+exp+' عقد تأجير ينتهي خلال 7 أيام، '+opc+' شكوى مفتوحة.'}
@@ -364,7 +377,7 @@ function bind(list){
  const qi=$('#q');if(qi)qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;draw();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
  ['from','to'].forEach(id=>{const e=$('#'+id);if(e)e.onchange=()=>{id==='from'?from=e.value:to=e.value;draw()}});
  const ex=$('#btnExport');if(ex)ex.onclick=()=>{location.href='/api/'+P.entity+'/export.csv?cols='+encodeURIComponent(P.columns.map(c=>c.key+':'+c.label).join(','))+'&ids='+list.map(r=>r.id).join(',')};
- const ad=$('#btnAdd');if(ad)ad.onclick=()=>$('#modal').classList.remove('hidden');
+ const ad=$('#btnAdd');if(ad){ad.onclick=()=>$('#modal').classList.remove('hidden');if(new URLSearchParams(location.search).get('add')==='1')ad.click()}
  const cn=$('#cancel');if(cn)cn.onclick=()=>$('#modal').classList.add('hidden');
  const fm=$('#form');if(fm)fm.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(fm));
   if(P.entity==='clients'){try{const me0=await api('/api/me');if(me0&&me0.name){d.assignee=me0.name;if(!d.source)d.source='موظف'}}catch(_){}}
