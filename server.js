@@ -133,7 +133,16 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
  // ===== النظام =====
  if(!u.startsWith('/static/')){
   if(!sess){if(u.startsWith('/api/'))return send(res,401,{error:'يجب تسجيل الدخول'});res.writeHead(302,{location:'/login'});return res.end()}
-  if(u==='/api/me'){const pgs=await userPages(sess);const meU=sess.id?await store.get(sess.id):null;
+  if(u==='/api/dashboard-site-count'&&req.method==='GET'){
+   if(!(await canPage(sess,'website-hub',M)))return send(res,403,{error:'ليس لديك صلاحية على هذا القسم'});
+   const rows=await list('site_requests',0);
+   return send(res,200,{count:rows.filter(row=>['لم يتم التواصل','new'].includes(row.status)).length});
+  }
+  if(u==='/api/me'){
+   const meU=sess.id?await store.get(sess.id):null;
+   if(sess.id&&(!meU||meU.status==='disabled'))return send(res,401,{error:'الحساب غير متاح'});
+   if(meU){sess.name=meU.name;sess.login=meU.login;sess.role=meU.role}
+   const pgs=await userPages(sess);
   return send(res,200,{id:sess.id,name:sess.name,role:sess.role,login:sess.login||'',photo:(meU&&meU.photo)||'',phone:(meU&&meU.phone)||'',siteRole:site.siteRole(sess),perm:MENUS_ALL(sess.role,M),pages:pgs?[...pgs]:null})}
  // ===== بروفايل المستخدم + التنبيهات + الصفحة الشخصية =====
  if(u==='/api/staff'){const us=await list('users',0);return send(res,200,us.filter(x=>x.status!=='disabled').map(x=>({name:x.name,photo:x.photo||''})))}

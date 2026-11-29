@@ -4,7 +4,7 @@ const backend = window.RakaezBackend;
 function readAdminData() { try { return JSON.parse(localStorage.getItem(ADMIN_STORAGE_KEY) || '{}') } catch { return {} } }
 const SITE_THEMES = ['sky-light', 'sky-dark', 'cyan-light', 'cyan-dark', 'ocean-light', 'teal-light', 'indigo-light', 'blue-gold-light'];
 function applyCmsTheme(theme) { const selected = SITE_THEMES.includes(theme) ? theme : 'sky-light'; document.documentElement.dataset.siteTheme = selected; document.body.dataset.siteTheme = selected }
-applyCmsTheme(readAdminData().cms?.theme);
+applyCmsTheme(backend?.ready ? undefined : readAdminData().cms?.theme);
 function htmlEscape(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])) }
 function getPublicWorkers() {
   const saved = readAdminData();
@@ -53,7 +53,7 @@ async function loadPublishedContent() {
 }
 loadPublishedContent(); loadGoogleReviews();
 
-let publicWorkers = getPublicWorkers();
+let publicWorkers = backend?.ready ? [] : getPublicWorkers();
 let refreshPublicWorkers = () => { };
 const featured = document.querySelector('#featuredWorkers');
 function renderFeaturedWorkers() { if (featured) featured.innerHTML = publicWorkers.slice(0, 3).map(workerCard).join('') || '<div class="col-12"><div class="preview-note">لا توجد ملفات متاحة منشورة حاليًا.</div></div>' }
