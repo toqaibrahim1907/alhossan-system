@@ -25,7 +25,7 @@ async function canMenu(sess,mn,M){if(!sess)return false;if(sess.role==='المد
  return can(sess.role,mn,M)}
 const ENTMENU={clients:1,complaints:1,orders:2,rentals:3,packages:3,payments:3,workers:4,housing:5,employees:6,users:8,movements:0,evaluations:7,performance:7,notes:1,attachments:1};
 const OPENREAD=new Set(['workers','orders','housing','complaints','rentals','movements','clients','packages']);
-const PAGEMENU={'dashboard':0,'clients':1,'website-hub':1,'complaints-disputes':1,'recruitment-dashboard':2,'recruitment-workflow':2,'recruitment-import-export':2,'rental-dashboard':3,'rental-contracts':3,'payroll-management':3,'payroll-packages':3,'rental-workers':4,'cv-database':4,'accommodation-dashboard':5,'housing-workers':5,'worker-lifecycle':5,'hr-management':6,'rental-reports':7,'recruitment-reports':7,'users-permissions':8,'client-file':1,'performance':7};
+const PAGEMENU={'dashboard':0,'clients':1,'website-hub':1,'complaints-disputes':1,'recruitment-dashboard':2,'recruitment-workflow':2,'recruitment-import-export':2,'rental-dashboard':3,'rental-contracts':3,'payroll-management':3,'payroll-packages':3,'rental-workers':4,'accommodation-dashboard':5,'housing-workers':5,'worker-lifecycle':5,'hr-management':6,'rental-reports':7,'recruitment-reports':7,'users-permissions':8,'client-file':1,'performance':7};
 const MENUS_ALL=(role,M)=>Array.from({length:9},(_,i)=>can(role,i,M));
 const getSess=req=>{if(process.env.AUTOLOGIN)return {id:0,name:'محمد الشمري',role:'المدير',login:'demo'};const m=/(?:^|; )sid=([a-f0-9]+)/.exec(req.headers.cookie||'');return m&&sessions.get(m[1])};
 const strip=r=>{if(!r)return r;const {hash,_rid,...x}=r;return x};
@@ -45,6 +45,15 @@ async function checkExpiries(){
    if(!w.passport_exp)continue;const key='w'+(w._rid||w.id)+'-pass',users=roleUsers(/\u0627\u0633\u062a\u0642\u062f\u0627\u0645|\u0625\u064a\u062c\u0627\u0631/);
    if(w.passport_exp<=d7)await notify(users,'\u0639\u0627\u062c\u0644: \u062c\u0648\u0627\u0632 \u0627\u0644\u0639\u0627\u0645\u0644\u0629 '+w.name+' ('+(w.ref||'')+') \u064a\u0646\u062a\u0647\u064a \u062e\u0644\u0627\u0644 \u0623\u0633\u0628\u0648\u0639: '+w.passport_exp+' ['+key+'-7]','/rental-workers',key+'-7');
    else if(w.passport_exp<=d30)await notify(users,'\u062c\u0648\u0627\u0632 \u0627\u0644\u0639\u0627\u0645\u0644\u0629 '+w.name+' ('+(w.ref||'')+') \u064a\u0646\u062a\u0647\u064a \u062e\u0644\u0627\u0644 \u0634\u0647\u0631: '+w.passport_exp+' ['+key+'-30]','/rental-workers',key+'-30');
+  }
+  const d90=inN(90),d14=inN(14);
+  for(const w of await list('workers',0)){
+   const usr=roleUsers(/\u0627\u0633\u062a\u0642\u062f\u0627\u0645|\u0625\u064a\u062c\u0627\u0631/),k0='w'+(w._rid||w.id);
+   if(w.contract_end){
+    if(w.contract_end<=d14)await notify(usr,'\u0639\u0627\u062c\u0644: \u0639\u0642\u062f \u0627\u0644\u0639\u0627\u0645\u0644\u0629 '+w.name+' ('+(w.ref||'')+') \u064a\u0646\u062a\u0647\u064a \u062e\u0644\u0627\u0644 \u0623\u0633\u0628\u0648\u0639\u064a\u0646: '+w.contract_end+' ['+k0+'-ctr-14]','/rental-workers',k0+'-ctr-14');
+    else if(w.contract_end<=d90)await notify(usr,'\u0639\u0642\u062f \u0627\u0644\u0639\u0627\u0645\u0644\u0629 '+w.name+' ('+(w.ref||'')+') \u064a\u0646\u062a\u0647\u064a \u062e\u0644\u0627\u0644 \u0669\u0660 \u064a\u0648\u0645: '+w.contract_end+' ['+k0+'-ctr-90]','/rental-workers',k0+'-ctr-90');
+   }
+   if(w.warranty_end&&w.warranty_end<=d14)await notify(usr,'\u0636\u0645\u0627\u0646 \u0627\u0633\u062a\u0642\u062f\u0627\u0645 \u0627\u0644\u0639\u0627\u0645\u0644\u0629 '+w.name+' \u064a\u0646\u062a\u0647\u064a \u062e\u0644\u0627\u0644 \u0623\u0633\u0628\u0648\u0639\u064a\u0646: '+w.warranty_end+' ['+k0+'-war]','/rental-workers',k0+'-war');
   }
   for(const r of await list('rentals',0)){
    if(!r.end||r.status==='ended'||r.status==='\u0645\u0646\u062a\u0647\u064a')continue;
@@ -195,6 +204,10 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
    else{const mn=ENTMENU[e0];const isRead=req.method==='GET'&&!u.includes('export.csv');if(mn===undefined&&sess.role!=='المدير')return send(res,403,{error:'غير مصرح'});
     if(mn!==undefined&&!(await canMenu(sess,mn,M))&&!(isRead&&OPENREAD.has(e0))&&!(e0==='movements'&&req.method==='POST'))return send(res,403,{error:'ليس لديك صلاحية على هذا القسم'})}}}
  if(u.startsWith('/api/')){const p=u.split('/').filter(Boolean),e=p[1];
+  {const mcv=/^\/api\/workers\/(\d+)\/cv$/.exec(u);if(mcv&&req.method==='GET'){const w=await store.get(+mcv[1]);if(!w)return send(res,404,{error:'العاملة غير موجودة'});
+   const ats=(await list('attachments',0)).filter(a=>String(a.worker_id)===String(mcv[1])).sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
+   if(ats.length){const full=await store.get(ats[0]._rid||ats[0].id);if(full&&full.data){const buf=Buffer.from(String(full.data),'base64');res.writeHead(200,{'content-type':'application/pdf','content-disposition':"inline; filename*=UTF-8''"+encodeURIComponent(full.filename||'cv.pdf'),'content-length':buf.length,'cache-control':'no-store'});return res.end(buf)}}
+   return send(res,404,{error:'لا توجد سيرة مرفوعة لهذه العاملة'})}}
   {const m2=/^\/api\/workers\/(\d+)\/return$/.exec(u);if(m2&&req.method==='POST'){const w=await store.get(+m2[1]);if(!w)return send(res,404,{error:'العاملة غير موجودة'});
    const b=await body(req);
    await upd(w._rid||w.id,{status:'متاحة فوري',avail:'recruit'});
