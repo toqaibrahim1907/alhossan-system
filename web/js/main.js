@@ -1,5 +1,7 @@
 const ADMIN_STORAGE_KEY = 'rakaez-admin-prototype-v1';
 const backend = window.RakaezBackend;
+let companyName = 'الركائز البشرية';
+const replaceLegacyBrand = text => typeof text === 'string' ? text.replace(/الركائز البشرية|الركائز(?= في كل خطوة)/g, () => companyName) : text;
 
 function readAdminData() { try { return JSON.parse(localStorage.getItem(ADMIN_STORAGE_KEY) || '{}') } catch { return {} } }
 const SITE_THEMES = ['sky-light', 'sky-dark', 'cyan-light', 'cyan-dark', 'ocean-light', 'teal-light', 'indigo-light', 'blue-gold-light'];
@@ -19,7 +21,7 @@ function workerCard(worker) {
   return `<div class="col-md-6 col-lg-4"><article class="worker-card"><div class="worker-photo">${photo}<span class="demo-tag">متاحة</span><span class="worker-photo-ref">${htmlEscape(worker.ref)}</span></div><div class="worker-body"><div class="worker-card-heading"><span class="worker-card-kicker">ملف عاملة منزلية</span><h3>${htmlEscape(worker.name || 'ملف مرشحة')}</h3></div><div class="worker-meta"><span>${htmlEscape(worker.nationality)}</span><span>${htmlEscape(worker.profession)}</span><span>${htmlEscape(worker.service)}</span></div>${details ? `<div class="worker-profile-details">${details}</div>` : ''}${priceText ? `<div class="worker-price"><small>${priceLabel}</small><strong>${htmlEscape(priceText)}</strong></div>` : ''}<button class="worker-order-button" type="button" data-worker-order="${htmlEscape(worker.ref)}">اطلب العاملة <span aria-hidden="true">←</span></button></div></article></div>`;
 }
 function applyCmsSectionImages(images = {}) { const setImage = (key, selector, position = 'append') => { const imageUrl = images[key], target = document.querySelector(selector); if (!imageUrl || !target) return; let image = target.querySelector(`[data-cms-managed-image="${key}"]`); if (!image) { image = document.createElement('img'); image.dataset.cmsManagedImage = key; image.className = 'cms-managed-image'; image.alt = ''; image.loading = 'lazy'; if (position === 'prepend') target.prepend(image); else target.append(image) } image.src = imageUrl }; setImage('servicesRental', '.rental-panel', 'prepend'); setImage('servicesRecruitment', '.recruit-panel', 'prepend'); setImage('workers', '.workers-preview .container', 'prepend'); const card = document.querySelector('.promise-card'); if (card) { if (images.cta) card.style.backgroundImage = `linear-gradient(105deg,rgba(11,103,158,.87),rgba(16,47,77,.9)),url("${images.cta}")`; else card.style.removeProperty('background-image') } }
-function applyCmsSectionContent(sections = []) { const get = key => sections.find(item => item && typeof item === 'object' && item.key === key)?.content || {}; const set = (selector, value) => { const node = document.querySelector(selector); if (node && value) node.textContent = value }; const hero = get('hero'), about = get('about'), services = get('services'), workers = get('workers'), cta = get('cta'); set('.hero-copy>.eyebrow', hero.eyebrow); set('.hero-copy h1', hero.title); set('.hero-copy>p', hero.description); set('.about-teaser .eyebrow', about.eyebrow); set('.about-teaser .display-title', about.title); set('.about-teaser .body-copy', about.description); set('.service-switch .section-heading .eyebrow', services.eyebrow); set('.service-switch .section-heading h2', services.title); set('.service-switch .section-heading p', services.description); set('.rental-panel h3', services.rentalTitle); set('.rental-panel p', services.rentalDescription); set('.recruit-panel h3', services.recruitmentTitle); set('.recruit-panel p', services.recruitmentDescription); set('.workers-preview .section-head-row .eyebrow', workers.eyebrow); set('.workers-preview .section-head-row h2', workers.title); set('.workers-preview .section-head-row p', workers.description); set('.promise-card .eyebrow', cta.eyebrow); set('.promise-card h2', cta.title); set('.promise-card p', cta.description); set('.promise-card a.btn', cta.buttonLabel); const reviews = get('testimonials'); set('[data-reviews-eyebrow]', reviews.eyebrow); set('[data-reviews-title]', reviews.title); set('[data-reviews-description]', reviews.description) }
+function applyCmsSectionContent(sections = []) { const get = key => sections.find(item => item && typeof item === 'object' && item.key === key)?.content || {}; const set = (selector, value) => { const node = document.querySelector(selector); if (node && value) node.textContent = replaceLegacyBrand(value) }; const hero = get('hero'), about = get('about'), services = get('services'), workers = get('workers'), cta = get('cta'); set('.hero-copy>.eyebrow', hero.eyebrow); set('.hero-copy h1', hero.title); set('.hero-copy>p', hero.description); set('.about-teaser .eyebrow', about.eyebrow); set('.about-teaser .display-title', about.title); set('.about-teaser .body-copy', about.description); set('.service-switch .section-heading .eyebrow', services.eyebrow); set('.service-switch .section-heading h2', services.title); set('.service-switch .section-heading p', services.description); set('.rental-panel h3', services.rentalTitle); set('.rental-panel p', services.rentalDescription); set('.recruit-panel h3', services.recruitmentTitle); set('.recruit-panel p', services.recruitmentDescription); set('.workers-preview .section-head-row .eyebrow', workers.eyebrow); set('.workers-preview .section-head-row h2', workers.title); set('.workers-preview .section-head-row p', workers.description); set('.promise-card .eyebrow', cta.eyebrow); set('.promise-card h2', cta.title); set('.promise-card p', cta.description); set('.promise-card a.btn', cta.buttonLabel); const reviews = get('testimonials'); set('[data-reviews-eyebrow]', reviews.eyebrow); set('[data-reviews-title]', reviews.title); set('[data-reviews-description]', reviews.description) }
 function applyCmsSectionOrder(sections = []) { const main = document.querySelector('main'); if (!main) return; const nodes = [...main.querySelectorAll(':scope > [data-public-section]')]; if (!nodes.length) return; const keys = sections.map(section => typeof section === 'string' ? section : section?.key).filter(key => nodes.some(node => node.dataset.publicSection === key)); for (const node of nodes) if (!keys.includes(node.dataset.publicSection)) keys.push(node.dataset.publicSection); const marker = nodes[nodes.length - 1].nextSibling; const byKey = new Map(nodes.map(node => [node.dataset.publicSection, node])); const fragment = document.createDocumentFragment(); keys.forEach(key => { const node = byKey.get(key); if (node) fragment.append(node) }); main.insertBefore(fragment, marker) } function applyCmsImages(publishedImages) {
   if (backend?.ready && !publishedImages) return;
   const images = publishedImages || readAdminData().cms?.images || {};
@@ -46,12 +48,12 @@ async function loadPublishedContent() {
       applyCmsSectionOrder(rawSections);
       for (const section of rawSections) { const key = typeof section === 'string' ? section : section.key, node = document.querySelector(`[data-public-section="${CSS.escape(key)}"]`); if (node && typeof section === 'object') node.hidden = section.visible === false }
       const title = document.querySelector('.hero-copy h1'), description = document.querySelector('.hero-copy>p'), heroContent = rawSections.find(s => s?.key === 'hero')?.content || {};
-      if (title && heroContent.title) title.textContent = heroContent.title; else if (title && content.headline) title.textContent = content.headline;
-      if (description && heroContent.description) description.textContent = heroContent.description; else if (description && content.subhead) description.textContent = content.subhead;
+      if (title && heroContent.title) title.textContent = replaceLegacyBrand(heroContent.title); else if (title && content.headline) title.textContent = replaceLegacyBrand(content.headline);
+      if (description && heroContent.description) description.textContent = replaceLegacyBrand(heroContent.description); else if (description && content.subhead) description.textContent = replaceLegacyBrand(content.subhead);
     } if (requestForm) { const note = document.querySelector('.form-note'), submit = requestForm.querySelector('[type="submit"]'); if (note) note.textContent = 'سيصل طلبك مباشرة إلى فريق الشركة لمتابعته.'; if (submit) submit.textContent = 'إرسال الطلب ←' }
   } catch (error) { console.error('Public Supabase query failed', error) }
 }
-loadPublishedContent(); loadGoogleReviews();
+loadGoogleReviews();
 
 let publicWorkers = backend?.ready ? [] : getPublicWorkers();
 let refreshPublicWorkers = () => { };
@@ -84,7 +86,7 @@ function getWorkerOrderModal() {
   let element = document.querySelector('#workerOrderModal');
   if (!element) {
     const host = document.createElement('div');
-    host.innerHTML = `<div class="modal fade worker-order-modal" id="workerOrderModal" tabindex="-1" aria-labelledby="workerOrderTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><div><span class="worker-order-eyebrow">طلب مباشر</span><h2 class="modal-title" id="workerOrderTitle">اطلب العاملة</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="إغلاق"></button></div><div class="modal-body"><div class="worker-order-summary"><img data-worker-order-image alt=""><div><strong data-worker-order-name></strong><small data-worker-order-meta></small><span data-worker-order-ref></span></div></div><p class="worker-order-copy">اتركي بياناتك، وسيتواصل معك فريق الركائز البشرية لمتابعة الطلب.</p><form id="workerOrderForm"><label class="form-label" for="workerOrderCustomerName">الاسم</label><input class="form-control" id="workerOrderCustomerName" name="name" autocomplete="name" minlength="2" maxlength="100" required><label class="form-label mt-3" for="workerOrderCustomerPhone">رقم الجوال</label><input class="form-control" id="workerOrderCustomerPhone" name="mobile" type="tel" inputmode="tel" autocomplete="tel" minlength="8" maxlength="20" required><p class="form-message" id="workerOrderMessage" role="status" aria-live="polite"></p><button class="btn btn-primary worker-order-submit" type="submit">إرسال الطلب <span aria-hidden="true">←</span></button></form></div></div></div></div>`;
+    host.innerHTML = `<div class="modal fade worker-order-modal" id="workerOrderModal" tabindex="-1" aria-labelledby="workerOrderTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><div><span class="worker-order-eyebrow">طلب مباشر</span><h2 class="modal-title" id="workerOrderTitle">اطلب العاملة</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="إغلاق"></button></div><div class="modal-body"><div class="worker-order-summary"><img data-worker-order-image alt=""><div><strong data-worker-order-name></strong><small data-worker-order-meta></small><span data-worker-order-ref></span></div></div><p class="worker-order-copy">اتركي بياناتك، وسيتواصل معك فريق الشركة لمتابعة الطلب.</p><form id="workerOrderForm"><label class="form-label" for="workerOrderCustomerName">الاسم</label><input class="form-control" id="workerOrderCustomerName" name="name" autocomplete="name" minlength="2" maxlength="100" required><label class="form-label mt-3" for="workerOrderCustomerPhone">رقم الجوال</label><input class="form-control" id="workerOrderCustomerPhone" name="mobile" type="tel" inputmode="tel" autocomplete="tel" minlength="8" maxlength="20" required><p class="form-message" id="workerOrderMessage" role="status" aria-live="polite"></p><button class="btn btn-primary worker-order-submit" type="submit">إرسال الطلب <span aria-hidden="true">←</span></button></form></div></div></div></div>`;
     document.body.append(host.firstElementChild);
     element = document.querySelector('#workerOrderModal');
   }
@@ -148,7 +150,7 @@ document.addEventListener('submit', async event => {
       localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(data));
     }
     message.className = 'form-message show success';
-    message.textContent = 'تم استلام طلبك بنجاح، وسيتواصل معك فريق الركائز البشرية قريبًا.';
+    message.textContent = 'تم استلام طلبك بنجاح، وسيتواصل معك فريق الشركة قريبًا.';
     form.reset();
     window.setTimeout(() => getWorkerOrderModal().hide(), 1200);
   } catch (error) {
@@ -163,8 +165,23 @@ document.addEventListener('submit', async event => {
 // مزامنة هوية الشركة من نظام الحصان (اسم + لوجو + لون)
 fetch('/api/public/brand',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(!b)return;
  if(b.logo)document.querySelectorAll('img[src*="logo"]').forEach(im=>{im.src=b.logo});
- if(b.name){document.querySelectorAll('.brand-name,.footer-brand-copy strong,.lockup-text strong').forEach(el=>{el.textContent=b.name});document.title=document.title.replace('الركائز البشرية',b.name).replace('الحصان',b.name);
-  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const ns=[];let n;while(n=w.nextNode()){if(n.parentElement&&n.parentElement.closest('script,style,textarea,input,select,option'))continue;if(n.nodeValue.includes('الركائز البشرية'))ns.push(n)}ns.forEach(n=>{n.nodeValue=n.nodeValue.split('الركائز البشرية').join(b.name)})}
+ if (b.name?.trim()) {
+  companyName = b.name.trim();
+  if (!document.querySelector('meta[name="brand-rendered"]')) {
+   document.querySelectorAll('.brand-name,.footer-brand-copy strong,.lockup-text strong').forEach(el => { el.textContent = companyName });
+   document.title = replaceLegacyBrand(document.title);
+   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+   while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.parentElement?.closest('script,style,textarea,input,select,option,.brand-name,.footer-brand-copy strong,.lockup-text strong')) node.nodeValue = replaceLegacyBrand(node.nodeValue);
+   }
+   document.querySelectorAll('[alt],[aria-label],meta[name="description"],meta[property^="og:"]').forEach(node => {
+    for (const attr of ['alt', 'aria-label', 'content']) {
+     if (node.hasAttribute(attr)) node.setAttribute(attr, replaceLegacyBrand(node.getAttribute(attr)));
+    }
+   });
+  }
+ }
  if(b.primary){const dk=h=>{const n=parseInt(h.slice(1),16);const f=x=>Math.round(x*0.8);return '#'+((f(n>>16&255)<<16)|(f(n>>8&255)<<8)|f(n&255)).toString(16).padStart(6,'0')};document.documentElement.style.setProperty('--blue',b.primary);document.documentElement.style.setProperty('--blue-dark',b.primary2||dk(b.primary));if(b.primary2){const st=document.createElement('style');st.textContent='.btn-primary,.lockup-icon,.promise-logo,.footer-mark{background:linear-gradient(135deg,'+b.primary+','+b.primary2+')!important}';document.head.appendChild(st)}}
  if(b.accent)document.documentElement.style.setProperty('--champagne',b.accent)
-}).catch(()=>{});
+}).catch(() => {}).finally(loadPublishedContent);

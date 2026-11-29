@@ -65,6 +65,17 @@ async function checkExpiries(){
 }
 const logm=async(t,who,src,worker)=>ins('movements',{text:t,who:who||'النظام',source:src||'النظام',worker:worker||'',created:today()});
 const site=require('./siteapi.js')({store,list,today,send,can});
+async function servePublicPage(res, page) {
+ let html;
+ try { html = await fs.promises.readFile(path.join(__dirname, 'web', page), 'utf8'); }
+ catch (error) { if (error.code === 'ENOENT') return send(res, 404, '404', 'text/plain'); throw error; }
+ const settings = await store.settings();
+ const name = (settings.brand_name || '').trim();
+ if (!name) return send(res, 200, html, 'text/html');
+ const escapedName = name.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+ const branded = html.replace(/الركائز البشرية|الركائز(?= في كل خطوة|<\/strong>)/g, () => escapedName);
+ return send(res, 200, branded.replace('</head>', '<meta name="brand-rendered" content="true"></head>'), 'text/html');
+}
 function serveStatic(res,base,rel){const r=path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[\/\\])+/,'');const ff=path.join(base,r);if(!ff.startsWith(base))return send(res,403,{error:'x'});fs.readFile(ff,(er,d)=>{if(er||d===undefined){if(!er&&d===undefined){}res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':types[path.extname(ff).toLowerCase()]||'application/octet-stream','cache-control':/\.(js|css|html)$/.test(ff)?'no-store':'public, max-age=3600'});res.end(d)})}
 async function toHousing(w,purpose,src){if(!(await list('housing',0)).some(h=>h.name===w.name))await ins('housing',{name:w.name,building:'سكن النرجس',room:'غرفة 1',capacity:4,purpose,entry:today(),days:0,cost:350,status:'in',source:src,created:today()});await upd(w.id,{status:'housed'});await logm('دخول '+w.name+' إلى السكن: '+purpose,null,src,w.name)}
 async function outHousing(w,status,why,src){for(const h of (await list('housing',0)).filter(h=>h.name===w.name))await store.archive(h.id,'housing');await upd(w.id,{status});await logm('خروج '+w.name+' من السكن: '+why,null,src,w.name)}
@@ -120,6 +131,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
  if(u.startsWith('/w-file/'))return site.handleFileGet(req,res,send,u,sess);
  if(u==='/api/site-db')return site.handleDb(req,res,send,sess);
  if(u==='/w'||u==='/w/'){res.writeHead(302,{location:'/w/index.html'});return res.end()}
+ if(/^\/w\/[a-z-]+\.html$/.test(u))return await servePublicPage(res,u.slice(3));
  if(u.startsWith('/w/'))return serveStatic(res,path.join(__dirname,'web'),u.slice(2));
  if(u.startsWith('/css/')||u.startsWith('/js/')||u.startsWith('/assets/'))return serveStatic(res,path.join(__dirname,'web'),u);
  // ===== لوحة إدارة الموقع: بتسجيل دخول النظام =====
