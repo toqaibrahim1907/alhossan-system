@@ -488,17 +488,17 @@ if(location.pathname==='/payroll-management'){(async()=>{
   }}
  document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{if(!a.getAttribute('href')||a.getAttribute('href')==='#')a.href='/'+a.dataset.path});
  try{sbApply()}catch(_){}
- {const hrSide=['المدير','موارد بشرية'].includes(me.role),empSide=me.role==='موظف';
+ {const STAFF=me.role!=='المدير',hrSide=['المدير','موارد بشرية'].includes(me.role),empSide=STAFF;
   if(hrSide){fetch('/api/policies').then(r=>r.json()).then(a=>setBadge('hr-policies',String(a.length))).catch(()=>{});
    fetch('/api/leaves').then(r=>r.json()).then(a=>{const p=a.filter(l=>l.status==='pending').length;setBadge('leaves',p?String(p):'')}).catch(()=>{})}
   else if(empSide){fetch('/api/leaves').then(r=>r.json()).then(a=>{const p=a.filter(l=>l.status==='pending').length;setBadge('my-leaves',p?String(p):'')}).catch(()=>{})}}
  document.querySelectorAll('#sidebar a[data-path="cv-database"]').forEach(a=>a.style.display='none');
  document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{const m=PM[a.dataset.path];
-  if(me.pages){if(a.dataset.path&&a.dataset.path!=='dashboard'&&!me.pages.includes(a.dataset.path))a.style.display='none'}
+  if(me.pages){if(a.dataset.path&&a.dataset.path!=='dashboard'&&a.dataset.path!=='my-file'&&a.dataset.path!=='my-leaves'&&!me.pages.includes(a.dataset.path))a.style.display='none'}
   else if(m!==undefined&&!me.perm[m])a.style.display='none'});
- if(me.role==='موظف'){document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{if(a.dataset.path!=='my-leaves')a.style.display='none'})}
- document.querySelectorAll('#sidebar a[data-path="hr-policies"],#sidebar a[data-path="leaves"]').forEach(a=>{a.style.display=(me.role==='المدير'||me.role==='موارد بشرية')?'':'none'});
- document.querySelectorAll('#sidebar a[data-path="my-leaves"]').forEach(a=>{a.style.display=(me.role==='موظف')?'':'none'});
+ if(me.role==='موظف'&&!me.pages){document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{if(a.dataset.path!=='my-leaves'&&a.dataset.path!=='my-file')a.style.display='none'})}
+ if(!me.pages){document.querySelectorAll('#sidebar a[data-path="hr-policies"],#sidebar a[data-path="leaves"]').forEach(a=>{a.style.display=(me.role==='المدير'||me.role==='موارد بشرية')?'':'none'});
+ document.querySelectorAll('#sidebar a[data-path="my-leaves"]').forEach(a=>{a.style.display=STAFF?'':'none'})}
  document.querySelectorAll('#sidebar nav > div').forEach(g=>{const links=[...g.querySelectorAll('a')].filter(a=>a.style.display!=='none');if(!links.length)g.style.display='none'});
  const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const jx=(u,m='GET',b)=>fetch(u,{method:m,headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined}).then(r=>r.json());
@@ -1267,18 +1267,23 @@ const NAVFIX=async()=>{try{const me=await HR_API('/api/me');if(!me)return;
  const mk=(path,icon,label)=>{const a=document.createElement('a');a.className=INA;a.dataset.path=path;a.href='/'+path;a.innerHTML='<div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">'+icon+'</span><span>'+label+'</span></div>';return a};
  const hm=nav.querySelector('a[data-path="hr-management"]');
  if(hm&&!nav.querySelector('a[data-path="employees"]'))hm.after(mk('employees','folder_shared','ملفات الموظفين'));
- if(me.role==='موظف'){const anchor=nav.querySelector('a[data-path="my-leaves"]')||nav.querySelector('a[data-path="leaves"]')||nav.lastElementChild;
+ if(!nav.querySelector('a[data-path="audit-log"]')&&nav.querySelector('a[data-path="employees"]'))nav.querySelector('a[data-path="employees"]').after(mk('audit-log','history','سجل نشاط الفريق'));
+ const STAFF=me.role!=='المدير',PORTAL=STAFF,NEEDEMP=STAFF||me.emp===true,PG=me.pages||null;
+if(NEEDEMP){const anchor=nav.querySelector('a[data-path="my-leaves"]')||nav.querySelector('a[data-path="leaves"]')||nav.lastElementChild;
   if(!nav.querySelector('a[data-path="my-file"]')){const a2=mk('my-file','badge','ملفي');if(anchor&&anchor.dataset&&anchor.dataset.path==='my-leaves')anchor.before(a2);else if(anchor&&anchor.parentElement)anchor.after(a2);else nav.appendChild(a2)}
   if(!nav.querySelector('a[data-path="my-leaves"]')){const a3=mk('my-leaves','event_available','إجازاتي');const mf=nav.querySelector('a[data-path="my-file"]');if(mf)mf.after(a3);else nav.appendChild(a3)}}
  nav.querySelectorAll('a[data-path="audit-log"]').forEach(a=>{const lb=a.querySelector('span:not(.material-symbols-outlined)');if(lb)lb.textContent='سجل نشاط الفريق'});
  const hrSide=['المدير','موارد بشرية'].includes(me.role);
- if(!hrSide)nav.querySelectorAll('a[data-path="employees"],a[data-path="audit-log"]').forEach(a=>a.style.display='none');
- if(me.role==='موظف')nav.querySelectorAll('a[data-path]').forEach(a=>{a.style.display=(a.dataset.path==='my-file'||a.dataset.path==='my-leaves')?'':'none'});
+ if(PG){nav.querySelectorAll('a[data-path]').forEach(a=>{const pth=a.dataset.path,portal=(pth==='my-file'||pth==='my-leaves');
+   const keep=portal?NEEDEMP:(pth==='dashboard'||pth==='profile'||PG.indexOf(pth)>=0);a.style.display=keep?'':'none'})}
+ else if(me.role==='موظف'){nav.querySelectorAll('a[data-path]').forEach(a=>{a.style.display=(a.dataset.path==='my-file'||a.dataset.path==='my-leaves')?'':'none'})}
+ else if(!hrSide)nav.querySelectorAll('a[data-path="employees"],a[data-path="audit-log"]').forEach(a=>a.style.display='none');
+ if(NEEDEMP)nav.querySelectorAll('a[data-path="my-file"],a[data-path="my-leaves"]').forEach(a=>{a.style.display=''});
  const here=location.pathname.slice(1);
  nav.querySelectorAll('a[data-path]').forEach(a=>{if(a.dataset.path===here&&a.style.display!=='none'){a.className=ACT;a.setAttribute('aria-current','page')}});
  nav.querySelectorAll(':scope > div').forEach(gr=>{const ls=[...gr.querySelectorAll('a')].filter(a=>a.style.display!=='none');gr.style.display=ls.length?'':'none'});
  const chip=document.querySelector('#topbar .cursor-pointer');
- if(chip&&me.role==='موظف')chip.onclick=()=>location.href='/my-file';
+ if(chip&&PORTAL)chip.onclick=()=>location.href='/my-file';
 }catch(e){}};
 NAVFIX();setTimeout(NAVFIX,900);
 })();
