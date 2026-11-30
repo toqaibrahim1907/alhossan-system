@@ -1,5 +1,5 @@
 <!DOCTYPE html><html class="light" dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الحصان | ملفات الموظفين</title>
+<title>الحصان | الموارد البشرية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/ms.css">
 <script src="/static/tailwind.js"></script>
@@ -58,17 +58,26 @@
 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md">
 <div class="flex flex-col gap-1">
 <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md"><span class="material-symbols-outlined text-body-md">badge</span><span>الموارد البشرية</span></div>
-<h1 class="font-headline-xl text-headline-xl text-primary font-bold tracking-tight">ملفات الموظفين</h1>
-<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">ملف واحد لكل موظف: البيانات، المستندات، ونسبة اكتمال الملف. افتح الملف من البطاقة.</p></div>
-<div class="flex items-center gap-space-sm flex-wrap"><a href="/hr-management" class="px-space-md py-2.5 rounded-xl bg-primary-container text-on-primary font-label-md flex items-center gap-1.5"><span class="material-symbols-outlined text-body-md">add</span>إضافة موظف</a></div></div>
+<h1 class="font-headline-xl text-headline-xl text-primary font-bold tracking-tight">الموارد البشرية</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">كل الأشخاص في مكان واحد: ملف الموظف، حساب الدخول، الصلاحيات، وحالة الملف. صف واحد لكل شخص.</p></div>
+<div class="flex items-center gap-space-sm flex-wrap"><button type="button" id="hrAddBtn" class="px-space-md py-2.5 rounded-xl bg-primary-container text-on-primary font-label-md flex items-center gap-1.5"><span class="material-symbols-outlined text-body-md">add</span>إضافة موظف</button></div></div>
+<div id="hrStats" class="grid grid-cols-2 lg:grid-cols-4 gap-gutter"></div>
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
 <div class="flex items-center gap-1 bg-surface-container-lowest rounded-xl shadow-sm p-1 w-fit">
 <button type="button" data-tab="all" class="px-space-md py-2 rounded-lg font-label-md text-label-md bg-primary-container text-on-primary">الكل <span id="cAll">0</span></button>
+<button type="button" data-tab="with" class="px-space-md py-2 rounded-lg font-label-md text-label-md text-on-surface-variant">لهم حساب <span id="cWith">0</span></button>
+<button type="button" data-tab="without" class="px-space-md py-2 rounded-lg font-label-md text-label-md text-on-surface-variant">بلا حساب <span id="cWo">0</span></button>
 <button type="button" data-tab="incomplete" class="px-space-md py-2 rounded-lg font-label-md text-label-md text-on-surface-variant">ملف غير مكتمل <span id="cInc">0</span></button>
-<button type="button" data-tab="disabled" class="px-space-md py-2 rounded-lg font-label-md text-label-md text-on-surface-variant">غير نشط <span id="cOff">0</span></button></div>
+<button type="button" data-tab="disabled" class="px-space-md py-2 rounded-lg font-label-md text-label-md text-on-surface-variant">معطّل <span id="cOff">0</span></button></div>
 <div class="relative w-full md:w-80"><span class="material-symbols-outlined absolute right-space-sm top-1/2 -translate-y-1/2 text-outline text-body-lg pointer-events-none">search</span>
-<input id="empQ" type="text" placeholder="بحث بالاسم أو الجوال أو القسم..." class="w-full pr-10 pl-4 py-2.5 bg-surface-container-lowest border border-outline-variant/40 rounded-xl text-body-sm text-on-surface placeholder:text-outline"></div></div>
-<div id="cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-gutter"></div>
+<input id="empQ" type="text" placeholder="بحث بالاسم أو الجوال أو القسم..." class="w-full pr-10 pl-4 py-2.5 bg-surface-container-lowest border border-outline-variant/40 rounded-xl text-body-sm text-on-surface placeholder:text-outline"></div><div class="flex items-center gap-1 bg-surface-container-lowest rounded-xl shadow-sm p-1"><button type="button" id="vTable" class="px-space-sm py-1.5 rounded-lg font-label-md text-label-md bg-primary-container text-on-primary">جدول</button><button type="button" id="vCards" class="px-space-sm py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant">بطاقات</button></div></div>
+<div id="hrTableWrap" class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto"><table class="w-full text-right">
+<thead><tr class="bg-surface-container-low/60 text-outline font-label-sm text-label-sm">
+<th class="px-space-md py-3 font-label-sm text-label-sm">الموظف</th><th class="px-3 py-3 font-label-sm text-label-sm">المسمى / القسم</th><th class="px-3 py-3 font-label-sm text-label-sm">الدخول</th><th class="px-3 py-3 font-label-sm text-label-sm">الدور</th><th class="px-3 py-3 font-label-sm text-label-sm">الصفحات</th><th class="px-3 py-3 font-label-sm text-label-sm">الحالة</th><th class="px-3 py-3 font-label-sm text-label-sm">الملف</th><th class="px-3 py-3 font-label-sm text-label-sm">إجراءات</th>
+</tr></thead><tbody id="hrRows"></tbody></table></div>
+<div id="hrEmpty" class="hidden p-10 text-center font-body-md text-outline">لا يوجد موظفون في هذا التصنيف.</div></div>
+<div id="cards" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-gutter"></div>
 <div id="empEmpty" class="hidden bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center font-body-md text-outline">لا يوجد موظفون في هذا التصنيف.</div>
 </div></div>
 
