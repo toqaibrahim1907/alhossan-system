@@ -484,7 +484,7 @@ if(location.pathname==='/payroll-management'){(async()=>{
    const grp=document.createElement('div');grp.className='flex flex-col gap-space-xs';
    const cap=document.createElement('span');cap.className='px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider';cap.textContent='الموارد البشرية';
    grp.appendChild(cap);grp.appendChild(mk('hr-policies','policy','سياسات الإجازات'));grp.appendChild(mk('leaves','event_available','الإجازات'));grp.appendChild(mk('my-leaves','event_available','إجازاتي'));
-   sb.insertBefore(grp,sb.firstChild);
+   sb.appendChild(grp);
   }}
  document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{if(!a.getAttribute('href')||a.getAttribute('href')==='#')a.href='/'+a.dataset.path});
  try{sbApply()}catch(_){}
@@ -498,16 +498,22 @@ if(location.pathname==='/payroll-management'){(async()=>{
   else if(m!==undefined&&!me.perm[m])a.style.display='none'});
  if(me.role==='موظف'&&!me.pages){document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{if(a.dataset.path!=='my-leaves'&&a.dataset.path!=='my-file')a.style.display='none'})}
  if(!me.pages){document.querySelectorAll('#sidebar a[data-path="hr-policies"],#sidebar a[data-path="leaves"]').forEach(a=>{a.style.display=(me.role==='المدير'||me.role==='موارد بشرية')?'':'none'});
+ if(!STAFF)document.querySelectorAll('#sidebar a[data-path="my-file"],#sidebar a[data-path="my-leaves"]').forEach(a=>a.style.display='none');
  document.querySelectorAll('#sidebar a[data-path="my-leaves"]').forEach(a=>{a.style.display=STAFF?'':'none'})}
  document.querySelectorAll('#sidebar nav > div').forEach(g=>{const links=[...g.querySelectorAll('a')].filter(a=>a.style.display!=='none');if(!links.length)g.style.display='none'});
  const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const jx=(u,m='GET',b)=>fetch(u,{method:m,headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined}).then(r=>r.json());
  // ===== شريط علوي حي: بيانات المستخدم + الجرس =====
- {const chip=document.querySelector('#topbar .cursor-pointer');
-  if(chip){const nm=chip.querySelector('.font-label-lg');if(nm)nm.textContent=me.name;
-   const rl=chip.querySelector('.font-label-sm');if(rl)rl.textContent=me.role||'';
-   const av=chip.querySelector('.w-8.h-8');if(av){if(me.photo){av.outerHTML=`<img src="${me.photo}" class="w-8 h-8 rounded-full object-cover" alt="">`}else av.textContent=(me.name||'؟').charAt(0)}
+ {let chip=document.querySelector('#topbar .cursor-pointer');
+  if(!chip){const av0=document.querySelector('#topbar .w-8.h-8');if(av0)chip=av0.parentElement}
+  if(!chip){const kids=[...document.querySelectorAll('#topbar > div')];chip=kids.length?kids[kids.length-1]:null}
+  if(chip){let nm=chip.querySelector('.font-label-lg'),rl=chip.querySelector('.font-label-sm');
+   if(!nm||!rl){const lv=[...chip.querySelectorAll('div')].filter(d=>!d.children.length&&!/w-8|rounded-full/.test(d.className));if(!nm&&lv[0])nm=lv[0];if(!rl&&lv[1])rl=lv[1]}
+   if(nm)nm.textContent=me.name||'';if(rl)rl.textContent=me.role||'';
+   const av=chip.querySelector('.w-8.h-8');if(av){if(me.photo){av.outerHTML=`<img src="${me.photo}" class="w-8 h-8 rounded-full object-cover" alt="">`}else av.textContent=(me.name||'؟').trim().charAt(0)}
    chip.onclick=()=>location.href='/profile';chip.title='بروفايلي'}
+  {const bar=document.querySelector('#topbar');
+   if(bar&&!document.getElementById('tbLogout')){const lo=document.createElement('button');lo.id='tbLogout';lo.type='button';lo.className='flex items-center gap-1 px-space-sm py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-error transition-colors font-label-sm text-label-sm';lo.innerHTML='<span class="material-symbols-outlined text-label-lg">logout</span><span>تسجيل الخروج</span>';lo.onclick=async()=>{try{await fetch('/api/logout',{method:'POST'})}catch(_){}location.href='/login'};(bar.lastElementChild||bar).appendChild(lo)}}
   const bell=[...document.querySelectorAll('#topbar button')].find(b=>b.textContent.includes('notifications'));
   if(bell){const dot=bell.querySelector('.bg-error');
    const render=async()=>{try{const n=await jx('/api/notifications');
@@ -539,7 +545,7 @@ if(location.pathname==='/payroll-management'){(async()=>{
       <p class="text-label-sm text-outline mt-2">النقاط = طلب/عقد ×٣ + عميل ×١ + شكوى محلولة ×٢ — وتدخل في تقييم البونص الشهري.</p></div></div>`;
     {const h=[...document.querySelectorAll('main h1')].find(x=>/صباح|مساء/.test(x.textContent));let c=h;while(c&&c.parentElement&&c.offsetHeight<150)c=c.parentElement;(c||inner.children[0]).insertAdjacentHTML('afterend',html)}}}catch(e){}}
  const nm=document.querySelector('#topbar .text-left');if(nm){nm.children[0].textContent=me.name;nm.children[1].textContent=me.role;const av=nm.nextElementSibling;if(av&&!me.photo)av.textContent=me.name.charAt(0);
-  const out=document.createElement('button');out.textContent='خروج';out.className='font-label-sm text-label-sm text-error px-2';out.onclick=async()=>{await fetch('/api/logout');location='/login'};nm.parentElement.appendChild(out)}
+  nm.querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='خروج')b.remove()})}
 }catch(e){}})();
 
 // ---- final cleanup pass
@@ -1268,7 +1274,7 @@ const NAVFIX=async()=>{try{const me=await HR_API('/api/me');if(!me)return;
  const hm=nav.querySelector('a[data-path="hr-management"]');
  if(hm&&!nav.querySelector('a[data-path="employees"]'))hm.after(mk('employees','folder_shared','ملفات الموظفين'));
  if(!nav.querySelector('a[data-path="audit-log"]')&&nav.querySelector('a[data-path="employees"]'))nav.querySelector('a[data-path="employees"]').after(mk('audit-log','history','سجل نشاط الفريق'));
- const STAFF=me.role!=='المدير',PORTAL=STAFF,NEEDEMP=STAFF||me.emp===true,PG=me.pages||null;
+ const STAFF=me.role!=='المدير',PORTAL=STAFF,NEEDEMP=STAFF,PG=me.pages||null;
 if(NEEDEMP){const anchor=nav.querySelector('a[data-path="my-leaves"]')||nav.querySelector('a[data-path="leaves"]')||nav.lastElementChild;
   if(!nav.querySelector('a[data-path="my-file"]')){const a2=mk('my-file','badge','ملفي');if(anchor&&anchor.dataset&&anchor.dataset.path==='my-leaves')anchor.before(a2);else if(anchor&&anchor.parentElement)anchor.after(a2);else nav.appendChild(a2)}
   if(!nav.querySelector('a[data-path="my-leaves"]')){const a3=mk('my-leaves','event_available','إجازاتي');const mf=nav.querySelector('a[data-path="my-file"]');if(mf)mf.after(a3);else nav.appendChild(a3)}}
@@ -1279,6 +1285,10 @@ if(NEEDEMP){const anchor=nav.querySelector('a[data-path="my-leaves"]')||nav.quer
  else if(me.role==='موظف'){nav.querySelectorAll('a[data-path]').forEach(a=>{a.style.display=(a.dataset.path==='my-file'||a.dataset.path==='my-leaves')?'':'none'})}
  else if(!hrSide)nav.querySelectorAll('a[data-path="employees"],a[data-path="audit-log"]').forEach(a=>a.style.display='none');
  if(NEEDEMP)nav.querySelectorAll('a[data-path="my-file"],a[data-path="my-leaves"]').forEach(a=>{a.style.display=''});
+ if(!STAFF)nav.querySelectorAll('a[data-path="my-file"],a[data-path="my-leaves"]').forEach(a=>{a.style.display='none'});
+ if(!STAFF)nav.querySelectorAll(':scope > div').forEach(g=>{if(g.style.display==='none')g.style.display=''});
+ {const hrG=[...nav.querySelectorAll(':scope > div')].find(g=>{const s=g.querySelector('span');return s&&s.textContent.trim()==='الموارد البشرية'});if(hrG&&hrG.nextElementSibling&&hrG.nextElementSibling.id!=='sbLogout')nav.insertBefore(hrG,nav.querySelector('#sbLogout')||null)}
+ if(!nav.querySelector('#sbLogout')){const lo=document.createElement('a');lo.id='sbLogout';lo.href='#';lo.className=INA+' mt-1';lo.innerHTML='<div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">logout</span><span>تسجيل الخروج</span></div>';lo.onclick=async e=>{e.preventDefault();try{await fetch('/api/logout',{method:'POST'})}catch(_){}location.href='/login'};nav.appendChild(lo)}
  const here=location.pathname.slice(1);
  nav.querySelectorAll('a[data-path]').forEach(a=>{if(a.dataset.path===here&&a.style.display!=='none'){a.className=ACT;a.setAttribute('aria-current','page')}});
  nav.querySelectorAll(':scope > div').forEach(gr=>{const ls=[...gr.querySelectorAll('a')].filter(a=>a.style.display!=='none');gr.style.display=ls.length?'':'none'});
