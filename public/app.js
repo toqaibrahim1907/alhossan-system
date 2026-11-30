@@ -511,7 +511,7 @@ if(location.pathname==='/payroll-management'){(async()=>{
    if(!nm||!rl){const lv=[...chip.querySelectorAll('div')].filter(d=>!d.children.length&&!/w-8|rounded-full/.test(d.className));if(!nm&&lv[0])nm=lv[0];if(!rl&&lv[1])rl=lv[1]}
    if(nm)nm.textContent=me.name||'';if(rl)rl.textContent=me.role||'';
    const av=chip.querySelector('.w-8.h-8');if(av){if(me.photo){av.outerHTML=`<img src="${me.photo}" class="w-8 h-8 rounded-full object-cover" alt="">`}else av.textContent=(me.name||'؟').trim().charAt(0)}
-   chip.onclick=()=>location.href='/profile';chip.title='بروفايلي'}
+   chip.onclick=()=>location.href=(me.role==='المدير'?'/profile':'/my-file');chip.title=(me.role==='المدير'?'بروفايلي':'ملفي');chip.style.cursor='pointer'}
   {const bar=document.querySelector('#topbar');
    if(bar&&!document.getElementById('tbLogout')){const lo=document.createElement('button');lo.id='tbLogout';lo.type='button';lo.className='flex items-center gap-1 px-space-sm py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-error transition-colors font-label-sm text-label-sm';lo.innerHTML='<span class="material-symbols-outlined text-label-lg">logout</span><span>تسجيل الخروج</span>';lo.onclick=async()=>{try{await fetch('/api/logout',{method:'POST'})}catch(_){}location.href='/login'};(bar.lastElementChild||bar).appendChild(lo)}}
   const bell=[...document.querySelectorAll('#topbar button')].find(b=>b.textContent.includes('notifications'));
@@ -827,7 +827,7 @@ async function wfView(){
 }
 
 // ===== صلاحيات الموظفين (صفحات) =====
-const PAGES_LIST=[['my-file','ملفي'],['employees','ملفات الموظفين'],['audit-log','سجل نشاط الفريق'],['my-leaves','إجازاتي'],['leaves','الإجازات'],['hr-policies','سياسات الإجازات'],['dashboard','لوحة التحكم الرئيسية'],['clients','العملاء'],['website-hub','نظرة عامة الموقع'],['complaints-disputes','الشكاوى والبلاغات'],['recruitment-dashboard','متابعة الاستقدام'],['recruitment-workflow','عقود ومراحل الطلب'],['recruitment-import-export','الاستيراد والتصدير'],['recruitment-reports','تقارير الاستقدام'],['rental-dashboard','مؤشرات التأجير'],['rental-contracts','عقود التأجير'],['payroll-management','مسيرات الرواتب'],['payroll-packages','باقات التأجير'],['rental-reports','تقارير التأجير'],['rental-workers','إدارة العاملات'],['accommodation-dashboard','لوحة تحكم السكن'],['housing-workers','النزيلات في السكن'],['worker-lifecycle','سجل الحركات والدورة'],['hr-management','الموظفون والصلاحيات'],['performance','أداء الموظفين'],['users-permissions','المستخدمون والصلاحيات']];
+const PAGES_LIST=[['my-file','ملفي'],['employees','الموارد البشرية'],['audit-log','سجل نشاط الفريق'],['my-leaves','إجازاتي'],['leaves','الإجازات'],['hr-policies','سياسات الإجازات'],['dashboard','لوحة التحكم الرئيسية'],['clients','العملاء'],['website-hub','نظرة عامة الموقع'],['complaints-disputes','الشكاوى والبلاغات'],['recruitment-dashboard','متابعة الاستقدام'],['recruitment-workflow','عقود ومراحل الطلب'],['recruitment-import-export','الاستيراد والتصدير'],['recruitment-reports','تقارير الاستقدام'],['rental-dashboard','مؤشرات التأجير'],['rental-contracts','عقود التأجير'],['payroll-management','مسيرات الرواتب'],['payroll-packages','باقات التأجير'],['rental-reports','تقارير التأجير'],['rental-workers','إدارة العاملات'],['accommodation-dashboard','لوحة تحكم السكن'],['housing-workers','النزيلات في السكن'],['worker-lifecycle','سجل الحركات والدورة'],['hr-management','الموظفون والصلاحيات'],['performance','أداء الموظفين']];
 const pgChecks=(sel=[])=>`<div class="flex flex-col gap-1"><div class="text-label-md text-on-surface-variant mb-1">الصفحات التي تظهر له (لوحة التحكم تظهر دائماً):</div><div class="grid grid-cols-2 gap-1 max-h-52 overflow-y-auto p-2 rounded-lg bg-surface-container-low">${PAGES_LIST.filter(([k])=>k!=='dashboard').map(([k,l])=>`<label class="flex items-center gap-1.5 text-label-md cursor-pointer"><input type="checkbox" name="pg" value="${k}" ${sel.includes(k)?'checked':''} class="w-3.5 h-3.5"> ${l}</label>`).join('')}</div></div>`;
 function usersExtra(list){
  const fm=$('#form');
@@ -890,28 +890,55 @@ function workersExtra(list){
 // ===== بروفايل المستخدم =====
 async function profileView(){
  const me=await api('/api/profile');
- root.innerHTML=`<div class="px-margin py-space-lg flex flex-col gap-space-lg max-w-2xl">
- <div class="flex flex-col gap-1"><div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md"><span class="material-symbols-outlined text-body-md" style="font-variation-settings:'FILL' 1;">account_circle</span><span>حسابي</span></div><h1 class="font-headline-xl text-headline-xl text-primary font-bold">بروفايلي</h1><p class="font-body-md text-body-md text-on-surface-variant">بياناتك الشخصية وصورتك وكلمة المرور. الصورة تظهر جنب اسمك في النظام.</p></div>
- <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
-  <div class="flex items-center gap-space-md"><div id="pfAv">${ava(me.name,me.photo||'',16)}</div><label class="px-space-md py-2 rounded-lg bg-surface-container hover:bg-surface-container-high cursor-pointer text-label-md">تغيير الصورة<input id="pfFile" type="file" accept="image/*" class="hidden"></label></div>
-  <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">الاسم<input id="pfName" value="${esc(me.name||'')}" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
-  <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">رقم الجوال<input id="pfPhone" value="${esc(me.phone||'')}" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
-  <div id="pfMsg" class="text-label-md"></div>
-  <div class="flex justify-end"><button id="pfSave" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">حفظ البيانات</button></div>
- </div>
- <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
-  <h2 class="font-headline-sm text-headline-sm text-primary">تغيير كلمة المرور</h2>
-  <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">كلمة المرور الجديدة<input id="pfPw1" type="password" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
-  <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">تأكيد كلمة المرور<input id="pfPw2" type="password" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
-  <div id="pfMsg2" class="text-label-md"></div>
-  <div class="flex justify-end"><button id="pfPwSave" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">تغيير كلمة المرور</button></div>
+ const joined=String(me.created||'').slice(0,10);
+ const last=me.last_login?String(me.last_login).replace('T',' ').slice(0,16):'—';
+ root.innerHTML=`<div class="px-margin py-space-lg flex flex-col gap-space-lg max-w-5xl">
+ <div class="flex flex-col gap-1"><div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md"><span class="material-symbols-outlined text-body-md" style="font-variation-settings:'FILL' 1;">account_circle</span><span>حسابي</span></div><h1 class="font-headline-xl text-headline-xl text-primary font-bold">بروفايلي</h1><p class="font-body-md text-body-md text-on-surface-variant">بياناتك الشخصية وصورة حسابك. الاسم والجوال والبريد يظهرون لفريق العمل، وتقدر تغيّر كلمة المرور من هنا.</p></div>
+ <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter items-start">
+  <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col items-center gap-space-sm text-center">
+   <div id="pfAv">${ava(me.name,me.photo||'',20)}</div>
+   <label class="px-space-md py-2 rounded-lg bg-surface-container hover:bg-surface-container-high cursor-pointer text-label-md">تغيير الصورة<input id="pfFile" type="file" accept="image/*" class="hidden"></label>
+   <div class="flex flex-col gap-0.5 mt-1"><span class="font-headline-sm text-headline-sm text-primary font-bold">${esc(me.name||'')}</span><span class="font-label-sm text-label-sm text-outline">${esc(me.job||me.role||'')}</span></div>
+   <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold">${esc(me.role||'موظف')}</span>
+   <div class="w-full flex flex-col gap-2 mt-space-sm pt-space-sm border-t border-surface-container-high/50 text-right">
+    <div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-outline">البريد / الدخول</span><span class="text-on-surface" dir="ltr">${esc(me.login||'—')}</span></div>
+    <div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-outline">آخر دخول</span><span class="text-on-surface" dir="ltr">${esc(last)}</span></div>
+    <div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-outline">الحساب منذ</span><span class="text-on-surface" dir="ltr">${esc(joined||'—')}</span></div>
+   </div>
+  </div>
+  <div class="lg:col-span-2 flex flex-col gap-gutter">
+   <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
+    <h2 class="font-headline-sm text-headline-sm text-primary flex items-center gap-1"><span class="material-symbols-outlined text-body-lg text-secondary">badge</span>البيانات الشخصية</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+     <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">الاسم<input id="pfName" value="${esc(me.name||'')}" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+     <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">المسمى الوظيفي<input id="pfJob" value="${esc(me.job||'')}" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="مثال: مدير الموارد البشرية"></label>
+     <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">رقم الجوال<input id="pfPhone" value="${esc(me.phone||'')}" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+     <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">البريد الإلكتروني (يُستخدم للدخول)<input id="pfLogin" value="${esc(me.login||'')}" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+     <label class="flex flex-col gap-1 text-label-md text-on-surface-variant md:col-span-2">الفرع / القسم<input id="pfBranch" value="${esc(me.branch||'')}" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="مثال: الإدارة العامة (الرياض)"></label>
+    </div>
+    <div id="pfMsg" class="text-label-md"></div>
+    <div class="flex justify-end"><button id="pfSave" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary flex items-center gap-1"><span class="material-symbols-outlined text-body-md">save</span>حفظ البيانات</button></div>
+   </div>
+   <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
+    <h2 class="font-headline-sm text-headline-sm text-primary flex items-center gap-1"><span class="material-symbols-outlined text-body-lg text-secondary">lock</span>تغيير كلمة المرور</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+     <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">كلمة المرور الجديدة<input id="pfPw1" type="password" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+     <label class="flex flex-col gap-1 text-label-md text-on-surface-variant">تأكيد كلمة المرور<input id="pfPw2" type="password" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+    </div>
+    <div id="pfMsg2" class="text-label-md"></div>
+    <div class="flex justify-end"><button id="pfPwSave" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">تغيير كلمة المرور</button></div>
+   </div>
+  </div>
  </div></div>`;
  let photo=me.photo||'';
  $('#pfFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();
-  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');const mn=Math.min(img.width,img.height);x.drawImage(img,(img.width-mn)/2,(img.height-mn)/2,mn,mn,0,0,96,96);photo=c.toDataURL('image/jpeg',0.8);$('#pfAv').innerHTML=ava(me.name,photo,16)};
+  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');const mn=Math.min(img.width,img.height);x.drawImage(img,(img.width-mn)/2,(img.height-mn)/2,mn,mn,0,0,96,96);photo=c.toDataURL('image/jpeg',0.8);$('#pfAv').innerHTML=ava(me.name,photo,20)};
   img.src=URL.createObjectURL(f)};
- $('#pfSave').onclick=async()=>{const r=await api('/api/profile','PATCH',{name:$('#pfName').value,phone:$('#pfPhone').value,photo});
-  const m=$('#pfMsg');if(r&&r.error){m.className='text-label-md text-error';m.textContent=r.error}else{m.className='text-label-md text-secondary';m.textContent='اتحفظت البيانات ✓';window.__staff=null;setTimeout(()=>location.reload(),700)}};
+ $('#pfSave').onclick=async()=>{const m=$('#pfMsg');
+  const lg=$('#pfLogin').value.trim();
+  if(lg&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lg)&&!/^[0-9+\-\s]{8,20}$/.test(lg)){m.className='text-label-md text-error';m.textContent='اكتب بريداً صحيحاً أو رقم جوال';return}
+  const r=await api('/api/profile','PATCH',{name:$('#pfName').value,phone:$('#pfPhone').value,login:lg,job:$('#pfJob').value,branch:$('#pfBranch').value,photo});
+  if(r&&r.error){m.className='text-label-md text-error';m.textContent=r.error}else{m.className='text-label-md text-secondary';m.textContent='اتحفظت البيانات ✓';window.__staff=null;setTimeout(()=>location.reload(),700)}};
  $('#pfPwSave').onclick=async()=>{const a=$('#pfPw1').value,b=$('#pfPw2').value,m=$('#pfMsg2');
   if(a!==b){m.className='text-label-md text-error';m.textContent='كلمتا المرور غير متطابقتين';return}
   const r=await api('/api/profile','PATCH',{password:a});
@@ -1049,10 +1076,12 @@ if(location.pathname==='/dashboard'||location.pathname==='/'){setTimeout(async()
  }catch(e){}},900)}
 
 // ===== إعادة تعيين النظام (للمدير فقط — صفحة المستخدمون والصلاحيات) =====
-if(location.pathname==='/users-permissions'){setTimeout(()=>{
+if(location.pathname==='/users-permissions'||location.pathname==='/employees'){setTimeout(async()=>{
  const r0=document.getElementById('app-root');if(!r0)return;
+ let meR={};try{meR=await fetch('/api/me').then(x=>x.json())}catch(_){}
+ if(meR.role!=='المدير')return;
  const card=document.createElement('div');card.className='px-margin pb-space-2xl';
- card.innerHTML=`<div class="bg-error-container/20 border border-error/30 rounded-xl p-space-lg"><div class="font-headline-sm text-headline-sm text-error mb-1">منطقة الخطر — إعادة تعيين النظام</div><p class="text-body-sm text-on-surface-variant mb-3">يمسح كل بيانات الشغل نهائياً: العملاء، العاملات، الطلبات، العقود، السكن، الحركات، الشكاوى، الرواتب، المرفقات، الباقات، الموظفون، وطلبات الموقع. يحتفظ فقط بحسابات الدخول وإعدادات الهوية والصلاحيات ومحتوى الموقع. لا يمكن التراجع.</p><button id="sysReset" class="px-4 py-2 rounded-lg bg-error text-on-error font-bold">مسح كل البيانات والبدء من جديد</button></div>`;
+ card.innerHTML=`<details class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg"><summary class="cursor-pointer font-label-md text-label-md text-outline">منطقة الخطر — إعادة تعيين النظام</summary><div class="mt-space-md bg-error-container/20 border border-error/30 rounded-xl p-space-lg"><div class="font-headline-sm text-headline-sm text-error mb-1">منطقة الخطر — إعادة تعيين النظام</div><p class="text-body-sm text-on-surface-variant mb-3">يمسح كل بيانات الشغل نهائياً: العملاء، العاملات، الطلبات، العقود، السكن، الحركات، الشكاوى، الرواتب، المرفقات، الباقات، الموظفون، وطلبات الموقع. يحتفظ فقط بحسابات الدخول وإعدادات الهوية والصلاحيات ومحتوى الموقع. لا يمكن التراجع.</p><button id="sysReset" class="px-4 py-2 rounded-lg bg-error text-on-error font-bold">مسح كل البيانات والبدء من جديد</button></div></details>`;
  r0.appendChild(card);
  card.querySelector('#sysReset').onclick=async()=>{
   if(!confirm('سيتم مسح كل بيانات النظام نهائياً. متابعة؟'))return;
@@ -1141,16 +1170,120 @@ const efSize=b=>{b=+b||0;return b>=1048576?(b/1048576).toFixed(1)+' ميجا':Ma
 
 if(location.pathname==='/employees'){(async()=>{
  const g=id=>document.getElementById(id);
- let emps=[],docs=[],tab='all',cur=null,curDocs=[],pending={photo:null,kind:null};
+ const NM=s=>String(s||'').trim();
+ let emps=[],docs=[],people=[],pcounts={},tab='all',view='table',cur=null,curDocs=[],pending={photo:null,kind:null},me={};
  const byEmp=n=>docs.filter(d=>String(d.employee||'')===String(n||''));
+ const LOCAL_PG=[['my-file','ملفي'],['employees','الموارد البشرية'],['audit-log','سجل نشاط الفريق'],['my-leaves','إجازاتي'],['leaves','الإجازات'],['hr-policies','سياسات الإجازات'],['dashboard','لوحة التحكم الرئيسية'],['clients','العملاء'],['website-hub','نظرة عامة الموقع'],['complaints-disputes','الشكاوى والبلاغات'],['recruitment-dashboard','متابعة الاستقدام'],['recruitment-workflow','عقود ومراحل الطلب'],['recruitment-import-export','الاستيراد والتصدير'],['recruitment-reports','تقارير الاستقدام'],['rental-dashboard','مؤشرات التأجير'],['rental-contracts','عقود التأجير'],['payroll-management','مسيرات الرواتب'],['payroll-packages','باقات التأجير'],['rental-reports','تقارير التأجير'],['rental-workers','إدارة العاملات'],['accommodation-dashboard','لوحة تحكم السكن'],['housing-workers','النزيلات في السكن'],['worker-lifecycle','سجل الحركات والدورة'],['performance','أداء الموظفين']];
+ const PGL=(typeof PAGES_LIST!=='undefined'?PAGES_LIST.filter(x=>x[0]!=='users-permissions'):LOCAL_PG);
+ const loadPeople=async()=>{try{const d=await HR_API('/api/hr-people');people=d.people||[];pcounts=d.counts||{}}catch(e){people=[];pcounts={}}};
+ const personOf=id=>people.find(p=>String(p.empId)===String(id))||null;
+ const STAT=(l,v,ic,tone)=>`<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex items-center justify-between gap-2"><div class="flex flex-col gap-0.5"><span class="font-label-sm text-label-sm text-outline">${l}</span><span class="font-headline-sm text-headline-sm font-bold text-primary">${v}</span></div><span class="w-10 h-10 rounded-xl ${tone} flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-body-lg">${ic}</span></span></div>`;
+ const drawStats=()=>{g('hrStats').innerHTML=STAT('إجمالي الأشخاص',people.length,'groups','bg-surface-container-high text-on-surface-variant')+STAT('لهم حساب دخول',pcounts.withLogin||0,'key','bg-secondary-container text-on-secondary-container')+STAT('بلا حساب',pcounts.noLogin||0,'person_add','bg-tertiary-fixed text-on-tertiary-fixed-variant')+STAT('حسابات معطّلة',pcounts.disabled||0,'block','bg-error-container text-on-error-container')};
+ const isDis=p=>p.accStatus==='disabled'||p.empStatus==='disabled';
+ const pgLbl=p=>p.pages==null?'حسب الدور':(p.pages.length?p.pages.length+' صفحة':'لوحة التحكم فقط');
+ const matchTab=p=>{if(tab==='with')return !!p.userId;if(tab==='without')return !p.userId;if(tab==='disabled')return isDis(p);if(tab==='incomplete')return !!(p.empId&&p.pct<100);return true};
+ const drawTable=()=>{
+  const q=(g('empQ').value||'').trim().toLowerCase();
+  const list=people.filter(p=>{if(!matchTab(p))return false;
+   if(q&&!((p.name||'')+' '+(p.phone||'')+' '+(p.job||'')+' '+(p.dept||'')+' '+(p.login||'')).toLowerCase().includes(q))return false;return true});
+  g('cAll').textContent=people.length;g('cWith').textContent=pcounts.withLogin||0;g('cWo').textContent=pcounts.noLogin||0;
+  g('cInc').textContent=people.filter(p=>p.empId&&p.pct<100).length;g('cOff').textContent=pcounts.disabled||0;
+  g('hrRows').innerHTML=list.map(p=>{
+   const dis=isDis(p),av=p.photo?`<img src="${HR_E(p.photo)}" class="w-full h-full object-cover" alt="">`:HR_E(String(p.name||'؟').charAt(0));
+   const pct=p.empId?`<div class="flex items-center gap-1.5"><div class="w-14 h-1.5 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full rounded-full ${p.pct>=100?'bg-secondary':'bg-secondary-fixed-dim'}" style="width:${p.pct}%"></div></div><span class="font-label-sm text-label-sm ${p.pct>=100?'text-secondary':'text-tertiary'} font-bold">${p.pct}%</span></div>`:'<span class="font-label-sm text-label-sm text-outline">—</span>';
+   const mine=me.login&&p.login&&String(p.login).toLowerCase()===String(me.login).toLowerCase();
+   return `<tr class="border-t border-surface-container-high/40 hover:bg-surface-container-low/40">
+    <td class="px-space-md py-3"><div class="flex items-center gap-2"><div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label-md overflow-hidden shrink-0">${av}</div><div class="flex flex-col min-w-0"><span class="font-label-md text-label-md text-primary font-bold truncate">${HR_E(p.name||'—')}</span><span class="font-label-sm text-label-sm text-outline" dir="ltr">${HR_E(p.phone||'')}</span></div></div></td>
+    <td class="px-3 py-3"><span class="font-label-sm text-label-sm text-on-surface-variant">${HR_E([p.job,p.dept].filter(Boolean).join(' • ')||'—')}</span></td>
+    <td class="px-3 py-3"><span class="font-label-sm text-label-sm ${p.login?'text-on-surface':'text-outline'}" dir="ltr">${HR_E(p.login||'بلا حساب')}</span></td>
+    <td class="px-3 py-3"><span class="font-label-sm text-label-sm text-on-surface-variant">${HR_E(p.role||'—')}</span></td>
+    <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">${HR_E(pgLbl(p))}</span></td>
+    <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-full ${dis?'bg-surface-container text-on-surface-variant':'bg-secondary-container text-on-secondary-container'} font-label-sm text-label-sm font-bold">${dis?'معطّل':'نشط'}</span></td>
+    <td class="px-3 py-3">${pct}</td>
+    <td class="px-3 py-3"><div class="flex items-center gap-1 justify-end">
+     ${p.empId?`<button type="button" data-open="${p.empId}" class="px-2.5 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center gap-1 whitespace-nowrap"><span class="material-symbols-outlined text-body-sm">folder_open</span>الملف</button>`:''}
+     ${p.userId?`<button type="button" data-perm="${p.userId}" class="px-2.5 py-1.5 rounded-lg bg-surface-container text-secondary font-label-sm text-label-sm flex items-center gap-1 whitespace-nowrap"><span class="material-symbols-outlined text-body-sm">tune</span>الصلاحيات</button>`:`<button type="button" data-newacc="${p.empId||''}" class="px-2.5 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm flex items-center gap-1 whitespace-nowrap"><span class="material-symbols-outlined text-body-sm">person_add</span>إنشاء حساب</button>`}
+     ${mine?`<a href="/profile" class="px-2.5 py-1.5 rounded-lg bg-secondary-container text-on-secondary-container font-label-sm text-label-sm whitespace-nowrap">بروفايلي</a>`:''}
+    </div></td></tr>`}).join('');
+  g('hrEmpty').classList.toggle('hidden',!!list.length);
+  g('hrRows').querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();openEmp(+b.dataset.open)});
+  g('hrRows').querySelectorAll('[data-perm]').forEach(b=>b.onclick=e=>{e.stopPropagation();const u=people.find(x=>String(x.userId)===String(b.dataset.perm));if(u)permModal(u)});
+  g('hrRows').querySelectorAll('[data-newacc]').forEach(b=>b.onclick=e=>{e.stopPropagation();accModal(b.dataset.newacc?+b.dataset.newacc:null)});
+ };
+ const permModal=u=>{
+  let m=g('permModal');if(m)m.remove();
+  const cur=Array.isArray(u.pages)?u.pages:null;
+  m=document.createElement('div');m.id='permModal';m.className='fixed inset-0 z-[85] bg-primary/40 backdrop-blur-sm flex items-center justify-center p-4';
+  m.innerHTML=`<div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-lg p-space-lg flex flex-col gap-space-md max-h-[90vh] overflow-y-auto">
+   <div class="flex items-center justify-between"><h2 class="font-headline-sm text-headline-sm text-primary font-bold">صلاحيات ${HR_E(u.name||'')}</h2><button id="pmX" type="button" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-body-md">close</span></button></div>
+   ${cur===null?'<p class="font-label-sm text-label-sm text-tertiary">هذا الحساب يعمل بالصلاحيات القديمة حسب الدور. أول حفظ هنا يحوّله لنظام الصفحات.</p>':''}
+   <div class="flex flex-col gap-1"><span class="font-label-md text-label-md text-on-surface-variant">الصفحات التي تظهر له (لوحة التحكم تظهر دائماً):</span>
+    <div class="grid grid-cols-2 gap-1 max-h-56 overflow-y-auto p-2 rounded-lg bg-surface-container-low">${PGL.filter(x=>x[0]!=='dashboard').map(x=>`<label class="flex items-center gap-1.5 font-label-sm text-label-sm cursor-pointer"><input type="checkbox" name="pmg" value="${x[0]}" ${cur&&cur.includes(x[0])?'checked':''} class="w-3.5 h-3.5"> ${x[1]}</label>`).join('')}</div></div>
+   <label class="flex flex-col gap-1 font-label-sm text-label-sm text-on-surface-variant">إعادة تعيين كلمة المرور (اتركيه فارغاً بدون تغيير)<input id="pmpw" type="text" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="كلمة مرور مؤقتة"></label>
+   <label class="flex items-center gap-2 font-label-sm text-label-sm"><input type="checkbox" id="pmdis" ${u.accStatus==='disabled'?'checked':''} class="w-4 h-4"> تعطيل الحساب</label>
+   <div id="pmerr" class="text-error font-label-sm text-label-sm"></div>
+   <div class="flex gap-2 justify-end"><button id="pmC" type="button" class="px-space-md py-2 rounded-lg bg-surface-container">إلغاء</button><button id="pmS" type="button" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">حفظ</button></div></div>`;
+  document.body.appendChild(m);
+  const close=()=>m.remove();
+  m.querySelector('#pmX').onclick=close;m.querySelector('#pmC').onclick=close;
+  m.querySelector('#pmS').onclick=async()=>{
+   const pages=[...m.querySelectorAll('[name=pmg]:checked')].map(x=>x.value);
+   const pw=m.querySelector('#pmpw').value.trim();
+   const body={pages,status:m.querySelector('#pmdis').checked?'disabled':'active'};
+   if(pw){if(pw.length<4){m.querySelector('#pmerr').textContent='كلمة المرور قصيرة (٤ أحرف على الأقل)';return}body.password=pw}
+   try{await HR_API('/api/users/'+u.userId,'PATCH',body);close();await loadPeople();drawStats();drawTable();drawCards()}catch(e){m.querySelector('#pmerr').textContent=e.message}
+  };
+ };
+ const accModal=empId=>{
+  let m=g('accModal');if(m)m.remove();
+  const p=empId?personOf(empId):null;
+  m=document.createElement('div');m.id='accModal';m.className='fixed inset-0 z-[85] bg-primary/40 backdrop-blur-sm flex items-center justify-center p-4';
+  m.innerHTML=`<div class="bg-surface-container-lowest w-full max-w-md rounded-2xl shadow-2xl p-space-lg flex flex-col gap-space-md">
+   <div class="flex items-center justify-between"><h2 class="font-headline-sm text-headline-sm text-primary font-bold">إنشاء حساب دخول</h2><button id="acX" type="button" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-body-md">close</span></button></div>
+   <p class="font-label-sm text-label-sm text-outline">الحساب يفتح للموظف «ملفي» و«إجازاتي». تقدر تضيف له صفحات من زر الصلاحيات بعد الإنشاء.</p>
+   <label class="flex flex-col gap-1 font-label-sm text-label-sm text-on-surface-variant">اسم الموظف<input id="acName" value="${HR_E(p?p.name:'')}" ${p?'readonly':''} class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+   <label class="flex flex-col gap-1 font-label-sm text-label-sm text-on-surface-variant">بريد أو جوال الدخول<input id="acLogin" value="${HR_E(p&&p.phone?p.phone:'')}" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+   <label class="flex flex-col gap-1 font-label-sm text-label-sm text-on-surface-variant">كلمة مرور مؤقتة<input id="acPw" value="1234" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+   <div id="acErr" class="text-error font-label-sm text-label-sm"></div>
+   <div class="flex justify-end gap-2"><button id="acC" type="button" class="px-space-md py-2 rounded-lg bg-surface-container">إلغاء</button><button id="acS" type="button" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">إنشاء الحساب</button></div></div>`;
+  document.body.appendChild(m);
+  const close=()=>m.remove();
+  m.querySelector('#acX').onclick=close;m.querySelector('#acC').onclick=close;
+  m.querySelector('#acS').onclick=async()=>{
+   const nm=m.querySelector('#acName').value.trim(),lg=m.querySelector('#acLogin').value.trim(),pw=m.querySelector('#acPw').value,er=m.querySelector('#acErr');
+   if(!nm)return er.textContent='اسم الموظف مطلوب';
+   if(!lg)return er.textContent='أدخل بريد أو جوال الدخول';
+   if(String(pw).length<4)return er.textContent='كلمة المرور ٤ أحرف على الأقل';
+   try{await HR_API('/api/staff-account','POST',{name:nm,login:lg,password:pw});close();await loadPeople();drawStats();drawTable();drawCards()}catch(e){er.textContent=e.message}
+  };
+ };
+ const addModal=()=>{
+  let m=g('addModal');if(m)m.remove();
+  m=document.createElement('div');m.id='addModal';m.className='fixed inset-0 z-[85] bg-primary/40 backdrop-blur-sm flex items-center justify-center p-4';
+  const F=[['name','الاسم','text'],['job','المسمى الوظيفي','text'],['dept','القسم','text'],['phone','الجوال','text'],['hire','تاريخ المباشرة','date']];
+  m.innerHTML=`<div class="bg-surface-container-lowest w-full max-w-lg rounded-2xl shadow-2xl p-space-lg flex flex-col gap-space-md max-h-[90vh] overflow-y-auto">
+   <div class="flex items-center justify-between"><h2 class="font-headline-sm text-headline-sm text-primary font-bold">إضافة موظف</h2><button id="adX" type="button" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-body-md">close</span></button></div>
+   <p class="font-label-sm text-label-sm text-outline">ينشئ ملف الموظف فقط. حساب الدخول ينشأ من زر «إنشاء حساب» بعد الحفظ.</p>
+   ${F.map(f=>`<label class="flex flex-col gap-1 font-label-sm text-label-sm text-on-surface-variant">${f[1]}<input id="ad_${f[0]}" type="${f[2]}" ${f[2]==='date'?'dir="ltr"':''} class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>`).join('')}
+   <div id="adErr" class="text-error font-label-sm text-label-sm"></div>
+   <div class="flex justify-end gap-2"><button id="adC" type="button" class="px-space-md py-2 rounded-lg bg-surface-container">إلغاء</button><button id="adS" type="button" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">حفظ الموظف</button></div></div>`;
+  document.body.appendChild(m);
+  const close=()=>m.remove();
+  m.querySelector('#adX').onclick=close;m.querySelector('#adC').onclick=close;
+  m.querySelector('#adS').onclick=async()=>{
+   const nm=m.querySelector('#ad_name').value.trim(),er=m.querySelector('#adErr');
+   if(!nm)return er.textContent='الاسم مطلوب';
+   const b={name:nm,job:m.querySelector('#ad_job').value.trim(),dept:m.querySelector('#ad_dept').value.trim(),phone:m.querySelector('#ad_phone').value.trim(),hire:m.querySelector('#ad_hire').value,status:'active',source:'الموظفون'};
+   try{await HR_API('/api/employees','POST',b);close();await refreshAll()}catch(e){er.textContent=e.message}
+  };
+ };
  const drawCards=()=>{
   const q=(g('empQ').value||'').trim().toLowerCase();
-  const list=emps.filter(e=>{if(tab==='incomplete'&&efPct(e,byEmp(e.name))>=100)return false;if(tab==='disabled'&&e.status!=='disabled')return false;
+  const list=emps.filter(e=>{const p=personOf(e.id);if(!matchTab(p||{empId:e.id,pct:efPct(e,byEmp(e.name)),empStatus:e.status,userId:null}))return false;
    if(q&&!((e.name||'')+' '+(e.phone||'')+' '+(e.job||'')+' '+(e.dept||'')+' '+(e.idno||'')).toLowerCase().includes(q))return false;return true});
-  g('cAll').textContent=emps.length;g('cInc').textContent=emps.filter(e=>efPct(e,byEmp(e.name))<100).length;g('cOff').textContent=emps.filter(e=>e.status==='disabled').length;
   g('cards').innerHTML=list.map(e=>{const p=efPct(e,byEmp(e.name)),miss=EF_DOCS.filter(x=>!byEmp(e.name).some(y=>y.kind===x[0])).length,on=e.status!=='disabled';
    return `<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow cursor-pointer" data-emp="${e.id}">
-<div class="h-14 ${on?'bg-primary-container':'bg-surface-container-high'} relative"><span class="absolute top-2 right-3 px-2 py-0.5 rounded-full ${on?'bg-secondary-container text-on-secondary-container':'bg-surface-container-lowest text-on-surface-variant'} font-label-sm text-label-sm font-bold">${on?'نشط':'غير نشط'}</span></div>
+<div class="h-14 ${on?'bg-primary-container':'bg-surface-container-high'} relative"></div>
 <div class="px-space-md pb-space-md flex flex-col gap-space-sm">
 <div class="relative z-10 -mt-7 w-14 h-14 rounded-2xl bg-secondary-container text-on-secondary-container border-4 border-surface-container-lowest flex items-center justify-center font-headline-sm text-headline-sm font-bold overflow-hidden">${e.photo?`<img src="${HR_E(e.photo)}" class="w-full h-full object-cover" alt="">`:HR_E(String(e.name||'؟').charAt(0))}</div>
 <div class="flex flex-col gap-0.5"><span class="font-label-lg text-label-lg text-primary font-bold truncate">${HR_E(e.name||'—')}</span><span class="font-label-sm text-label-sm text-outline truncate">${HR_E([e.job,e.dept].filter(Boolean).join(' • ')||'—')}</span></div>
@@ -1165,8 +1298,8 @@ if(location.pathname==='/employees'){(async()=>{
 <input data-f="${k}" type="${type}" value="${HR_E(val==null?'':val)}" ${type==='date'?'dir="ltr"':''} class="w-full px-3 py-2 bg-surface-container-low rounded-lg text-body-sm text-on-surface border border-outline-variant/30"></label>`;
  const drawData=e=>{
   g('paneData').innerHTML=EF_FIELDS.map(f=>fld(f[0],f[1],f[2],e[f[0]])).join('')
-   +`<div class="md:col-span-2 rounded-xl bg-surface-container-low/60 border border-surface-container-high/40 p-space-md flex flex-col gap-space-sm"><span class="font-label-md text-label-md text-primary font-bold flex items-center gap-1"><span class="material-symbols-outlined text-body-md text-secondary">payments</span>الراتب الشهري</span>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm">${[['sal_basic','الأساسي'],['sal_house','بدل سكن'],['sal_trans','بدل نقل'],['sal_other','بدلات أخرى']].map(x=>`<label class="flex flex-col gap-1"><span class="font-label-sm text-label-sm text-outline">${x[1]}</span><input data-f="${x[0]}" type="number" value="${HR_E(e[x[0]]==null?'':e[x[0]])}" class="w-full px-3 py-2 bg-surface-container-lowest rounded-lg text-body-sm text-on-surface border border-outline-variant/30"></label>`).join('')}</div></div>`;
+   +`<div class="md:col-span-2 rounded-xl bg-surface-container-low/60 border border-surface-container-high/40 p-space-md flex flex-col gap-space-sm"><span class="font-label-md text-label-md text-primary font-bold flex items-center gap-1"><span class="material-symbols-outlined text-body-md text-secondary">payments</span>الراتب والبدلات</span>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm">${[['sal_basic','الأساسي'],['sal_house','بدل سكن'],['sal_trans','بدل نقل'],['sal_other','بدلات أخرى']].map(x=>fld(x[0],x[1],'number',e[x[0]])).join('')}</div></div>`;
  };
  const drawDocs=()=>{
   const miss=EF_DOCS.filter(x=>!curDocs.some(y=>y.kind===x[0])).length;
@@ -1200,7 +1333,8 @@ ${d?`<a href="/api/emp-doc/${d.id}/file" target="_blank" class="p-1.5 rounded-lg
   drawData(d.emp);drawDocs();setTab('data');
   g('empModal').classList.remove('hidden');
  };
- const refreshCur=async()=>{const d=await HR_API('/api/emp-file?id='+cur.id);cur=d.emp;curDocs=d.docs||[];const p=d.pct||0;g('mPct').textContent=p+'%';g('mRing').setAttribute('stroke-dashoffset',String(97.4*(1-p/100)));drawDocs();drawCards()};
+ const refreshAll=async()=>{emps=await HR_API('/api/employees');docs=await HR_API('/api/emp-docs').catch(()=>[]);await loadPeople();drawStats();drawTable();drawCards()};
+ const refreshCur=async()=>{const d=await HR_API('/api/emp-file?id='+cur.id);cur=d.emp;curDocs=d.docs||[];const p=d.pct||0;g('mPct').textContent=p+'%';g('mRing').setAttribute('stroke-dashoffset',String(97.4*(1-p/100)));drawDocs();await refreshAll()};
  g('mPhotoIn').onchange=()=>{const f=g('mPhotoIn').files[0];if(!f)return;if(f.size>900*1024){g('mErr').textContent='الصورة أكبر من 900 ك.ب — اختر صورة أصغر.';return}
   const fr=new FileReader();fr.onload=()=>{pending.photo=String(fr.result);g('mAvatar').innerHTML=`<img src="${pending.photo}" class="w-full h-full object-cover" alt="">`};fr.readAsDataURL(f)};
  g('docFile').onchange=()=>{const f=g('docFile').files[0];if(!f||!cur)return;
@@ -1212,15 +1346,22 @@ ${d?`<a href="/api/emp-doc/${d.id}/file" target="_blank" class="p-1.5 rounded-lg
   g('paneData').querySelectorAll('[data-f]').forEach(i=>{b[i.dataset.f]=i.value});
   try{await HR_API('/api/emp-file','PATCH',b);pending.photo=null;await refreshCur();g('mErr').textContent='';g('empModal').classList.add('hidden')}catch(e){g('mErr').textContent=e.message}};
  g('mArchive').onclick=async()=>{if(!cur)return;if(!confirm('أرشفة ملف '+cur.name+'؟ الملف يختفي من القوائم ويبقى سجله في النظام.'))return;
-  try{await HR_API('/api/employees/'+cur.id+'/archive','POST',{});g('empModal').classList.add('hidden');emps=await HR_API('/api/employees');drawCards()}catch(e){g('mErr').textContent=e.message}};
+  try{await HR_API('/api/employees/'+cur.id+'/archive','POST',{});g('empModal').classList.add('hidden');await refreshAll()}catch(e){g('mErr').textContent=e.message}};
  g('mClose').onclick=()=>g('empModal').classList.add('hidden');
  g('mCancel').onclick=()=>g('empModal').classList.add('hidden');
  g('tabData').onclick=()=>setTab('data');g('tabDocs').onclick=()=>setTab('docs');
- document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;
-  document.querySelectorAll('[data-tab]').forEach(x=>x.className='px-space-md py-2 rounded-lg font-label-md text-label-md '+(x.dataset.tab===tab?'bg-primary-container text-on-primary':'text-on-surface-variant'));drawCards()});
- g('empQ').oninput=drawCards;
- emps=await HR_API('/api/employees');docs=await HR_API('/api/emp-docs').catch(()=>[]);
- drawCards();
+ const TABS=[...document.querySelectorAll('[data-tab]')];
+ const paintTabs=()=>TABS.forEach(x=>x.className='px-space-md py-2 rounded-lg font-label-md text-label-md '+(x.dataset.tab===tab?'bg-primary-container text-on-primary':'text-on-surface-variant'));
+ TABS.forEach(b=>b.onclick=()=>{tab=b.dataset.tab;paintTabs();drawTable();drawCards()});
+ const setView=v=>{view=v;g('hrTableWrap').classList.toggle('hidden',v!=='table');g('cards').classList.toggle('hidden',v!=='cards');
+  g('vTable').className='px-space-sm py-1.5 rounded-lg font-label-md text-label-md '+(v==='table'?'bg-primary-container text-on-primary':'text-on-surface-variant');
+  g('vCards').className='px-space-sm py-1.5 rounded-lg font-label-md text-label-md '+(v==='cards'?'bg-primary-container text-on-primary':'text-on-surface-variant')};
+ g('vTable').onclick=()=>setView('table');g('vCards').onclick=()=>setView('cards');
+ if(g('hrAddBtn'))g('hrAddBtn').onclick=addModal;
+ g('empQ').oninput=()=>{drawTable();drawCards()};
+ try{me=await HR_API('/api/me')||{}}catch(e){me={}}
+ await refreshAll();
+ paintTabs();setView('table');
 })()}
 
 /* ===== ملفي (بوابة الموظف) ===== */
@@ -1272,7 +1413,13 @@ const NAVFIX=async()=>{try{const me=await HR_API('/api/me');if(!me)return;
  const ACT='flex items-center justify-between px-space-sm py-space-sm rounded-lg transition-colors bg-primary-container text-on-primary font-semibold shadow-[0_1px_3px_0_rgba(15,39,68,0.05)]';
  const mk=(path,icon,label)=>{const a=document.createElement('a');a.className=INA;a.dataset.path=path;a.href='/'+path;a.innerHTML='<div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">'+icon+'</span><span>'+label+'</span></div>';return a};
  const hm=nav.querySelector('a[data-path="hr-management"]');
- if(hm&&!nav.querySelector('a[data-path="employees"]'))hm.after(mk('employees','folder_shared','ملفات الموظفين'));
+ if(hm&&!nav.querySelector('a[data-path="employees"]'))hm.after(mk('employees','folder_shared','الموارد البشرية'));
+ nav.querySelectorAll('a[data-path="hr-management"],a[data-path="users-permissions"]').forEach(a=>a.style.display='none');
+ nav.querySelectorAll('a[data-path="employees"]').forEach(a=>{const lb=a.querySelector('span:not(.material-symbols-outlined)');if(lb)lb.textContent='الموارد البشرية'});
+ {const hrG=[...nav.querySelectorAll(':scope > div')].find(g=>{const sp=g.querySelector('span');return sp&&sp.textContent.trim()==='الموارد البشرية'});
+  const empA=nav.querySelector('a[data-path="employees"]'),audA=nav.querySelector('a[data-path="audit-log"]');
+  if(hrG&&empA&&empA.parentElement!==hrG)hrG.insertBefore(empA,hrG.children[1]||null);
+  if(hrG&&empA&&audA&&audA.parentElement!==hrG)empA.after(audA);}
  if(!nav.querySelector('a[data-path="audit-log"]')&&nav.querySelector('a[data-path="employees"]'))nav.querySelector('a[data-path="employees"]').after(mk('audit-log','history','سجل نشاط الفريق'));
  const STAFF=me.role!=='المدير',PORTAL=STAFF,NEEDEMP=STAFF,PG=me.pages||null;
 if(NEEDEMP){const anchor=nav.querySelector('a[data-path="my-leaves"]')||nav.querySelector('a[data-path="leaves"]')||nav.lastElementChild;
@@ -1293,11 +1440,12 @@ if(NEEDEMP){const anchor=nav.querySelector('a[data-path="my-leaves"]')||nav.quer
   if(miss.length){const g=document.createElement('div');g.className='flex flex-col gap-space-xs sb-keep';const cp=document.createElement('span');cp.className='px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider';cp.textContent='الأقسام المسموحة';g.appendChild(cp);miss.forEach(s=>g.appendChild(mk(s,'apps',LBS[s]||s)));nav.insertBefore(g,nav.querySelector('#sbLogout')||null)}}
  {const hrG=[...nav.querySelectorAll(':scope > div')].find(g=>{const s=g.querySelector('span');return s&&s.textContent.trim()==='الموارد البشرية'});if(hrG&&hrG.nextElementSibling&&hrG.nextElementSibling.id!=='sbLogout')nav.insertBefore(hrG,nav.querySelector('#sbLogout')||null)}
  if(!nav.querySelector('#sbLogout')){const lo=document.createElement('a');lo.id='sbLogout';lo.href='#';lo.className=INA+' mt-1';lo.innerHTML='<div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">logout</span><span>تسجيل الخروج</span></div>';lo.onclick=async e=>{e.preventDefault();try{await fetch('/api/logout',{method:'POST'})}catch(_){}location.href='/login'};nav.appendChild(lo)}
+ nav.querySelectorAll('a[data-path="hr-management"],a[data-path="users-permissions"]').forEach(a=>a.style.display='none');
  const here=location.pathname.slice(1);
  nav.querySelectorAll('a[data-path]').forEach(a=>{if(a.dataset.path===here&&a.style.display!=='none'){a.className=ACT;a.setAttribute('aria-current','page')}});
  nav.querySelectorAll(':scope > div').forEach(gr=>{const ls=[...gr.querySelectorAll('a')].filter(a=>a.style.display!=='none');gr.style.display=ls.length?'':'none'});
  const chip=document.querySelector('#topbar .cursor-pointer');
- if(chip&&PORTAL)chip.onclick=()=>location.href='/my-file';
+ if(chip){chip.style.cursor='pointer';chip.title=(me.role==='المدير'?'بروفايلي':'ملفي');chip.onclick=()=>location.href=(me.role==='المدير'?'/profile':'/my-file')}
 }catch(e){}};
 NAVFIX();setTimeout(NAVFIX,900);
 })();
