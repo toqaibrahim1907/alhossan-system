@@ -460,7 +460,7 @@
 </div>
 <!-- Interactive Modal: Create New Rental Contract -->
 <div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-sm flex items-center justify-center p-space-md hidden opacity-0 transition-opacity duration-300" id="newContractModal">
-<div class="bg-surface-container-lowest w-full max-w-4xl max-h-[942px] rounded-2xl shadow-2xl flex flex-col overflow-hidden transform scale-95 transition-transform duration-300" id="modalContainer">
+<div class="bg-surface-container-lowest w-full max-w-[1400px] max-h-[94vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden transform scale-95 transition-transform duration-300" id="modalContainer">
 <!-- Modal Header -->
 <div class="px-space-xl py-space-md bg-surface-container-low flex items-center justify-between">
 <div class="flex items-center gap-space-sm">
@@ -493,7 +493,7 @@
 <option data-iqama="2501938491" data-loc="سكن جدة - غرفة 202" data-name="تاتيانا بيكيلي" data-nat="إثيوبيا" data-role="تنظيف وغسيل" value="w3">تاتيانا بيكيلي (إثيوبيا - 2501938491) - متاحة</option>
 </select>
 </div>
-<button class="px-space-md py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center justify-center gap-1 shadow-sm" type="button">
+<button class="px-space-md py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center justify-center gap-1 shadow-sm md:w-44 self-end" type="button">
 <span class="material-symbols-outlined text-body-md">person_search</span>
 <span>تصفية حسب الجنسية</span>
 </button>
@@ -524,24 +524,30 @@
 <span>2. بيانات العميل المستأجر</span>
 <span class="text-error">*</span>
 </label>
+<div class="mb-2">
+<span class="block text-label-sm font-label-sm text-outline mb-1">اختيار عميل مسجل (تُعبأ بياناته تلقائياً)</span>
+<select class="w-full px-space-md py-2.5 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none cursor-pointer shadow-inner" id="contractClientSelect">
+<option value="">＋ عميل جديد (أدخل بياناته يدوياً)</option>
+</select>
+</div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
 <div>
 <span class="block text-label-sm font-label-sm text-outline mb-1">اسم العميل الثلاثي</span>
-<input class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest shadow-inner" placeholder="مثال: سلمان فهد الدخيل" required="" type="text">
+<input class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest shadow-inner" id="contractClientName" placeholder="مثال: سلمان فهد الدخيل" required="" type="text">
 </div>
 <div>
 <span class="block text-label-sm font-label-sm text-outline mb-1">رقم الهوية الوطنية / الإقامة</span>
-<input class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest shadow-inner" maxlength="10" placeholder="10XXXXXXXX" required="" type="text">
+<input class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest shadow-inner" id="contractClientId" maxlength="10" placeholder="10XXXXXXXX" required="" type="text">
 </div>
 <div>
 <span class="block text-label-sm font-label-sm text-outline mb-1">رقم الجوال النشط (أبشر)</span>
-<input class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest shadow-inner text-right" dir="ltr" placeholder="05XXXXXXXX" required="" type="tel">
+<input class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest shadow-inner text-right" id="contractClientPhone" dir="ltr" placeholder="05XXXXXXXX" required="" type="tel">
 </div>
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md mt-1">
 <div>
 <span class="block text-label-sm font-label-sm text-outline mb-1">المدينة والحي</span>
-<input class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest shadow-inner" placeholder="الرياض - حي الياسمين" type="text">
+<input class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest shadow-inner" id="contractClientCity" placeholder="الرياض - حي الياسمين" type="text">
 </div>
 <div>
 <span class="block text-label-sm font-label-sm text-outline mb-1">العنوان الوطني المختصر</span>
@@ -564,6 +570,12 @@
 <option selected="" value="90">90 يوماً (3 أشهر)</option>
 <option value="180">180 يوماً (6 أشهر)</option>
 <option value="365">365 يوماً (سنة كاملة)</option>
+</select>
+</div>
+<div>
+<span class="block text-label-sm font-label-sm text-outline mb-1">الباقة (من صفحة باقات التأجير)</span>
+<select class="w-full px-space-md py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none cursor-pointer" id="contractPackage">
+<option value="">— اختر الباقة يدوياً —</option>
 </select>
 </div>
 <div>
