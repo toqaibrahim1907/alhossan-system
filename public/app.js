@@ -208,6 +208,37 @@ const HR_ST={pending:['جاري الحصول على موافقة','bg-tertiary-f
  cancelled:['ملغي','bg-surface-container text-on-surface-variant']};
 const HR_PILL=s=>{const v=HR_ST[s]||HR_ST.pending;return '<span class="px-2.5 py-1 rounded-full '+v[1]+' font-label-sm text-label-sm font-bold whitespace-nowrap">'+v[0]+'</span>'};
 const HR_MONTH=()=>new Date().toISOString().slice(0,7);
+// ---- شريط جانبي مضغوط: عنوان كل مجموعة ظاهر، والضغط عليه يفتحها (عدا أول مجموعتين)
+(function(){const st=document.createElement('style');st.id='sbx';
+ st.textContent='#sidebar nav>div>a{display:flex}'+
+  '#sidebar nav>div:not(.sb-open):not(.sb-keep)>a:not([aria-current="page"]){display:none!important}'+
+  '#sidebar nav .sb-head{background:none;border:0;cursor:pointer;font:inherit}'+
+  '#sidebar nav .sb-chev{transition:transform .15s}'+
+  '#sidebar nav>div:not(.sb-open):not(.sb-keep) .sb-chev{transform:rotate(90deg)}';
+ document.head.appendChild(st)})();
+function sbState(){try{return JSON.parse(localStorage.getItem('sb_open')||'{}')}catch(_){return {}}}
+function sbApply(){
+ const NAV=document.querySelector('#sidebar nav');if(!NAV)return;
+ const KEEP=['نظرة عامة','الموارد البشرية'],st=sbState();
+ [...NAV.children].filter(g=>g.tagName==='DIV').forEach(g=>{
+  const capEl=[...g.children].find(c=>c.tagName==='SPAN');if(!capEl)return;
+  const cap=capEl.textContent.trim();if(!cap)return;
+  const hasActive=[...g.children].some(a=>a.tagName==='A'&&a.getAttribute('aria-current')==='page');
+  if(KEEP.includes(cap)){g.classList.add('sb-keep');return}
+  if(![...g.children].some(a=>a.tagName==='A'))return;
+  if(!g.querySelector('.sb-head')){
+   const head=document.createElement('button');head.type='button';
+   head.className='sb-head flex items-center justify-between w-full rounded-lg px-space-sm py-1 hover:bg-surface-container-low transition-colors';
+   const chev=document.createElement('span');chev.className='material-symbols-outlined sb-chev text-outline';chev.style.fontSize='16px';chev.textContent='expand_more';
+   g.insertBefore(head,capEl);head.appendChild(capEl);head.appendChild(chev);
+   capEl.classList.remove('px-space-sm');
+   head.onclick=()=>{const open=!g.classList.contains('sb-open');g.classList.toggle('sb-open',open);const o=sbState();o[cap]=open;try{localStorage.setItem('sb_open',JSON.stringify(o))}catch(_){}};
+  }
+  if(hasActive||st[cap]===true)g.classList.add('sb-open');else if(st[cap]===false)g.classList.remove('sb-open');
+ });
+}
+try{sbApply()}catch(_){}
+
 const AR_Q=n=>{n=+n||0;if(!n)return 'لا طلبات';if(n===1)return 'طلب واحد';if(n===2)return 'طلبان';if(n<=10)return n+' طلبات';return n+' طلباً'};
 const AR_D=n=>{n=+n||0;if(n===1)return 'يوم واحد';if(n===2)return 'يومان';if(n<=10)return n+' أيام';return n+' يوماً'};
 function setBadge(path,txt){const a=document.querySelector('#sidebar a[data-path="'+path+'"]');if(!a)return;
@@ -456,6 +487,7 @@ if(location.pathname==='/payroll-management'){(async()=>{
    sb.insertBefore(grp,sb.firstChild);
   }}
  document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{if(!a.getAttribute('href')||a.getAttribute('href')==='#')a.href='/'+a.dataset.path});
+ try{sbApply()}catch(_){}
  {const hrSide=['المدير','موارد بشرية'].includes(me.role),empSide=me.role==='موظف';
   if(hrSide){fetch('/api/policies').then(r=>r.json()).then(a=>setBadge('hr-policies',String(a.length))).catch(()=>{});
    fetch('/api/leaves').then(r=>r.json()).then(a=>{const p=a.filter(l=>l.status==='pending').length;setBadge('leaves',p?String(p):'')}).catch(()=>{})}
