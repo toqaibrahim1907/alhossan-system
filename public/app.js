@@ -163,18 +163,31 @@ if(location.pathname==='/rental-contracts'){(async()=>{
  sel.innerHTML='<option disabled selected value="">-- اختر العاملة من السكن المركزي --</option>'+pool.map(w=>`<option value="${E(w.name)}" data-name="${E(w.name)}" data-nat="${E(w.nationality)}" data-iqama="${E(w.ref)}" data-role="${E(w.job)}" data-loc="${w.status==='housed'?'بالسكن':'متاحة'}">${E(w.name)} - ${E(w.nationality)}</option>`).join('');
  const amtEl=document.getElementById('contractAmount'),durEl=document.getElementById('contractDuration'),stEl=document.getElementById('contractStartDate');
  if(stEl&&(!stEl.value||stEl.value<today)){stEl.value=today;stEl.dispatchEvent(new Event('change'))}
- const priceFor=()=>{const o=sel.options[sel.selectedIndex];const nat=String((o&&o.dataset.nat)||'').trim();const days=+(durEl&&durEl.value)||0;if(!days)return 0;
+ const pkSel=document.getElementById('contractPackage');
+ const pkKey=x=>String(x.id!=null?x.id:x.name);
+ const natNow=()=>{const o=sel.options[sel.selectedIndex];return String((o&&o.dataset.nat)||'').trim()};
+ const priceFor=()=>{const nat=natNow();const days=+(durEl&&durEl.value)||0;if(!days)return 0;
   const cand=pk.filter(x=>+x.days===days);const hit=cand.find(x=>String(x.nationality||'').trim()===nat)||cand.find(x=>!String(x.nationality||'').trim());return hit?(+hit.price||0):0};
- const syncAmt=()=>{const v=priceFor();if(v&&amtEl)amtEl.value=v};
+ const syncPkg=()=>{if(!pkSel)return;const nat=natNow();const days=+(durEl&&durEl.value)||0;
+  const cand=pk.filter(x=>!days||+x.days===days);
+  const hit=cand.find(x=>String(x.nationality||'').trim()===nat)||cand.find(x=>!String(x.nationality||'').trim());
+  pkSel.value=hit?pkKey(hit):''};
+ const syncAmt=()=>{const v=priceFor();if(v&&amtEl)amtEl.value=v;syncPkg()};
+ if(pkSel){pkSel.innerHTML='<option value="">— اختر الباقة يدوياً —</option>'+pk.map(x=>`<option value="${E(pkKey(x))}" data-days="${E(x.days)}" data-price="${E(x.price)}">${E(x.name||'باقة')} — ${E(x.days)} يوم — ${Number(x.price||0).toLocaleString('en-US')} ر.س${x.nationality?' ('+E(x.nationality)+')':''}</option>`).join('');
+  pkSel.onchange=()=>{const hit=pk.find(x=>pkKey(x)===pkSel.value);if(!hit)return;if(durEl&&hit.days)durEl.value=String(hit.days);if(amtEl)amtEl.value=+hit.price||0;const ed=document.getElementById('contractEndDate');if(ed&&stEl&&durEl){const d2=new Date((stEl.value||today)+'T00:00:00Z');d2.setUTCDate(d2.getUTCDate()+(+durEl.value||0));ed.value=d2.toISOString().slice(0,10)}}}
  sel.addEventListener('change',syncAmt);if(durEl)durEl.addEventListener('change',()=>setTimeout(syncAmt,0));if(stEl)stEl.addEventListener('change',()=>setTimeout(syncAmt,0));
  if(amtEl&&!sel.value)amtEl.value='';
  if(!document.getElementById('clientsDL')){const dl=document.createElement('datalist');dl.id='clientsDL';dl.innerHTML=cl.map(c=>`<option value="${E(c.name)}">${E(c.phone||'')}</option>`).join('');document.body.appendChild(dl)}
  const nameIn=document.querySelector('#newContractForm input[type=text]');if(nameIn)nameIn.setAttribute('list','clientsDL');
+ const csel=document.getElementById('contractClientSelect');
+ if(csel){csel.innerHTML='<option value="">＋ عميل جديد (أدخل بياناته يدوياً)</option>'+cl.map(c=>`<option value="${E(c.name)}">${E(c.name)}${c.phone?' — '+E(c.phone):''}</option>`).join('');
+  csel.onchange=()=>{const c=cl.find(x=>String(x.name||'').trim()===csel.value);const f={contractClientName:c?c.name:'',contractClientId:c?(c.idno||''):'',contractClientPhone:c?(c.phone||''):'',contractClientCity:c?(c.city||''):''};Object.entries(f).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=v});};}
  document.addEventListener('submit',async e=>{if(e.target.id!=='newContractForm')return;e.preventDefault();e.stopPropagation();
   const f=e.target,ins=f.querySelectorAll('input[type=text],input[type=tel]');
   const known=cl.find(c=>String(c.name||'').trim()===String(ins[0].value||'').trim());
   if(known){if(!ins[1].value)ins[1].value=known.idno||'';if(!ins[2].value)ins[2].value=known.phone||'';if(ins[3]&&!ins[3].value)ins[3].value=known.city||''}
-  const body={no:'RC-'+today.slice(0,4)+'-'+String(100+rs.length+1),client:ins[0].value,idno:ins[1].value,phone:ins[2].value,city:ins[3]?ins[3].value:'',worker:sel.value,start:document.getElementById('contractStartDate').value,end:document.getElementById('contractEndDate').value,price:+document.getElementById('contractAmount').value||0,paid:0,status:'active',source:'من عقد الإيجار',created:today};
+  const gv=id=>{const el=document.getElementById(id);return el?el.value:(ins[['contractClientName','contractClientId','contractClientPhone','contractClientCity'].indexOf(id)]||{}).value||''};
+  const body={no:'RC-'+today.slice(0,4)+'-'+String(100+rs.length+1),client:gv('contractClientName'),idno:gv('contractClientId'),phone:gv('contractClientPhone'),city:gv('contractClientCity'),worker:sel.value,start:document.getElementById('contractStartDate').value,end:document.getElementById('contractEndDate').value,price:+document.getElementById('contractAmount').value||0,paid:0,status:'active',source:'من عقد الإيجار',created:today};
   if(!body.worker){alert('اختر العاملة');return}
   const r=await fetch('/api/rentals',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
   if(!r.ok){alert((await r.json()).error);return}
@@ -209,14 +222,43 @@ if(location.pathname==='/payroll-management'){(async()=>{
  const [ws,ps,hs]=await Promise.all([G('workers'),G('payments'),G('housing').catch(()=>[])]);const month=TD.slice(0,7);
  const rentName=new Set(hs.filter(h=>/تأجير|إيجار/.test(h.purpose||'')).map(h=>h.name));
  const h1=document.getElementById('hist-1');let card=h1;while(card.parentElement&&card.parentElement.querySelectorAll('[id^=hist-]').length<2)card=card.parentElement;const list=card.parentElement;const tpl=card.cloneNode(true);list.innerHTML='';
+ const fmtD=v=>String(v||'').slice(0,10);
+ const fixCard=(c,w)=>{
+  const arr=fmtD(w.arrival||w.contract_start||w.created);
+  const months=arr?Math.max(0,Math.floor((Date.now()-new Date(arr+'T00:00:00Z').getTime())/2629800000)):0;
+  const dueRaw=+String(w.contract_start||w.arrival||w.created||'').slice(8,10);
+  const dueDay=(dueRaw>=1&&dueRaw<=28)?dueRaw:1;
+  const iban=String(w.iban||'').replace(/\s+/g,'');
+  const ibanShow=iban?iban.replace(/(.{4})/g,'$1 ').trim():'غير مسجل';
+  const map={'2490182741':String(w.ref||'—'),'C8192004':String(w.passport_no||'—'),'الرياض - الرمال':String(w.branch||w.city||w.office||'—'),'04 مارس 2025':arr||'—','مستمر من 20 شهراً':months?('مستمر من '+months+' شهراً'):'—','يوم 04 من كل شهر':'يوم '+String(dueDay).padStart(2,'0')+' من كل شهر','SA44 1000 0021 ...9812':ibanShow,'مصرف الراجحي (Urpay)':String(w.bank||'—')};
+  const wk=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);const ns=[];let n2;while(n2=wk.nextNode())ns.push(n2);
+  ns.forEach(t=>{const k=t.nodeValue.trim();if(map[k]!==undefined)t.nodeValue=map[k]});
+  ns.forEach(t=>{let v=t.nodeValue;if(!v)return;let o=v;
+   o=o.split('الرياض - الرمال').join(String(w.branch||w.city||w.office||'—'));
+   o=o.split('2490182741').join(String(w.ref||'—'));
+   o=o.split('C8192004').join(String(w.passport_no||'—'));
+   o=o.split('04 مارس 2025').join(arr||'—');
+   o=o.split('مستمر من 20 شهراً').join(months?('مستمر من '+months+' شهراً'):'—');
+   o=o.split('يوم 04 من كل شهر').join('يوم '+String(dueDay).padStart(2,'0')+' من كل شهر');
+   o=o.split('SA44 1000 0021 ...9812').join(ibanShow);
+   o=o.split('مصرف الراجحي (Urpay)').join(String(w.bank||'—'));
+   if(o!==v)t.nodeValue=o});
+  const todayDay=new Date().getDate();
+  const dueBlock=[...c.querySelectorAll('div')].find(el=>/استحقاق الراتب الشهري/.test(el.textContent)&&el.children.length<=3);
+  if(dueBlock&&todayDay<=dueDay){dueBlock.querySelectorAll('.text-error').forEach(e=>{e.classList.remove('text-error');e.classList.add('text-tertiary')})}
+  const nmq=String(w.name||'').replace(/'/g,'');
+  c.querySelectorAll('button[onclick^="openPaymentModal"]').forEach(b=>b.setAttribute('onclick',"openPaymentModal('"+nmq+"','"+String(w.ref||'')+"','"+Number(w.salary||0).toLocaleString('en-US')+"','"+ibanShow+"','"+String(w.bank||'').replace(/'/g,'')+"')"));
+  return c};
  const act=ws.filter(w=>w.status==='rented'||(w.status==='housed'&&rentName.has(w.name)));
  act.sort((a,b)=>(ps.some(p=>p.worker===a.name&&p.month===month)?1:0)-(ps.some(p=>p.worker===b.name&&p.month===month)?1:0));
  act.forEach((w,i)=>{const mine=ps.filter(p=>p.worker===w.name).sort((a,b)=>a.created<b.created?1:-1);const paid=mine.some(p=>p.month===month);const sal=Number(w.salary||0).toLocaleString('en-US');
   let h=tpl.outerHTML.split('سيتي نوراييني (Siti Nuraini)').join(EE(w.name)).split('سيتي نوراييني').join(EE(w.name)).split('W-8841').join(EE(w.ref)).split('إندونيسيا').join(EE(w.nationality||'')).split('في السكن الداخلي (متاحة)').join(w.status==='rented'?'مؤجرة حالياً':w.status==='housed'?'في السكن الداخلي':'متاحة').replace(/متأخر بـ \d+ أيام/,paid?'تم صرف راتب هذا الشهر':'لم يُصرف راتب هذا الشهر').split('hist-1').join('hist-'+(i+1)).split('>1,000 <').join('>'+sal+' <').split("'1,000'").join("'"+sal+"'");
-  const d=document.createElement('div');d.innerHTML=h;const c=d.firstElementChild;
+  const d=document.createElement('div');d.innerHTML=h;const c=d.firstElementChild;fixCard(c,w);c.dataset.wcard='1';c.dataset.wname=String(w.name||'');
   const hist=c.querySelector('[id^=hist-]');const rows=hist.querySelectorAll(':scope > div:last-child > div');const rt=rows[0];
   if(rt){const box=rt.parentElement;box.innerHTML=mine.length?mine.slice(0,6).map(p=>`<div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low"><div><div class="font-label-md text-label-md text-primary">${EE(p.month)}</div><div class="font-label-sm text-label-sm text-outline">حُوّل بتاريخ: ${EE(p.created)}</div></div><div class="text-left"><span class="font-label-md text-secondary font-bold">${Number(p.amount).toLocaleString('en-US')} ر.س ✓</span></div></div>`).join(''):'<div class="font-label-sm text-outline p-space-sm">لا توجد دفعات مسجلة</div>'}
   list.appendChild(c);if(paid){const bt=c.querySelector('button[onclick^="openPaymentModal"]');if(bt){bt.disabled=true;bt.style.opacity='.5'}}});
+ const psi=document.getElementById('payrollSearch');
+ if(psi){psi.oninput=()=>{const qq=psi.value.trim().toLowerCase();list.querySelectorAll('[data-wcard]').forEach(c2=>{c2.style.display=(!qq||c2.innerText.toLowerCase().includes(qq))?'':'none'})}}
  document.addEventListener('submit',async e=>{if(e.target.id!=='transferForm')return;e.preventDefault();e.stopPropagation();
   const nm=document.getElementById('modalWorkerName').innerText,amt=+document.getElementById('transferInputAmount').value;
   if(await sendJ('/api/payments','POST',{worker:nm,ref:document.getElementById('modalWorkerCode').innerText,amount:amt,month,kind:'salary',source:'مسيرات الرواتب',created:TD})){await sendJ('/api/movements','POST',{text:'صرف راتب '+nm+' بمبلغ '+amt+' ر.س',source:'مسيرات الرواتب',created:TD});location.reload()}},true)})()}
@@ -280,11 +322,13 @@ if(location.pathname==='/payroll-management'){setTimeout(async()=>{
  const sum=a=>a.reduce((x,w)=>x+(+w.salary||0),0);const paidW=act.filter(w=>paidSet.has(w.name)),unp=act.filter(w=>!paidSet.has(w.name));
  const f=n=>Number(n).toLocaleString('en-US');
  setT('85,000',f(sum(act)));setT('85 عاملة',act.length+' عاملة');setT('54,000',f(sum(paidW)));setT('63.5% منجز',(act.length?Math.round(paidW.length/act.length*100):0)+'% منجز');
- const late=day>4?unp:[];setT('12,000',f(sum(late)));setT('12 حالة حرجة',late.length+' حالة حرجة');setT('19,000',f(0));setT('19 عاملة','0 عاملة');
- const cnt={'الكل':act.length,'غير محولة':unp.length,'مستحقة اليوم':day===4?unp.length:0,'متأخرة':late.length,'تم التحويل':paidW.length,'موقوفة / نزاع':ws.filter(w=>w.status==='transit').length};
+ const dueOf=w=>{const d=+String(w.contract_start||w.arrival||w.created||'').slice(8,10);return (d>=1&&d<=28)?d:1};
+ const late=unp.filter(w=>day>dueOf(w));setT('12,000',f(sum(late)));setT('12 حالة حرجة',late.length+' حالة حرجة');setT('19,000',f(0));setT('19 عاملة','0 عاملة');
+ const dueToday=unp.filter(w=>day===dueOf(w));
+ const cnt={'الكل':act.length,'غير محولة':unp.length,'مستحقة اليوم':dueToday.length,'متأخرة':late.length,'تم التحويل':paidW.length,'موقوفة / نزاع':ws.filter(w=>w.status==='transit').length};
  document.querySelectorAll('#filterTabs .tab-btn').forEach(b=>{const k=b.firstChild&&b.childNodes[0].textContent.trim()||'';const key=Object.keys(cnt).find(x=>b.textContent.includes(x));const sp=b.querySelector('span:last-child');if(sp&&key)sp.textContent=cnt[key];
   b.addEventListener('click',()=>{const cards=[...document.querySelectorAll('[id^=hist-]')].map(h=>{let c=h;while(c.parentElement&&c.parentElement.querySelectorAll('[id^=hist-]').length<2)c=c.parentElement;return c});
-   cards.forEach(c=>{const nm=c.querySelector('button[onclick^="openPaymentModal"]');const name=nm?nm.getAttribute('onclick').split("'")[1]:'';const paid=paidSet.has(name);let show=true;if(key==='غير محولة'||key==='متأخرة')show=!paid&&(key==='غير محولة'||day>4);if(key==='تم التحويل')show=paid;if(key==='مستحقة اليوم')show=!paid&&day===4;if(key==='موقوفة / نزاع')show=false;c.style.display=show?'':'none'})})})},600)}
+   cards.forEach(c=>{const nm=c.querySelector('button[onclick^="openPaymentModal"]');const name=nm?nm.getAttribute('onclick').split("'")[1]:'';const paid=paidSet.has(name);let show=true;const wobj=ws.find(x=>x.name===name)||{};if(key==='غير محولة')show=!paid;if(key==='متأخرة')show=!paid&&day>dueOf(wobj);if(key==='تم التحويل')show=paid;if(key==='مستحقة اليوم')show=!paid;if(key==='موقوفة / نزاع')show=false;c.style.display=show?'':'none'})})})},600)}
 
 
 
@@ -303,7 +347,7 @@ const dot=t=>`<span class="w-1.5 h-1.5 rounded-full ${bdot[t]||bdot.neutral}"></
 const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ava=(name,photo,sz=7)=>photo?`<img src="${photo}" class="w-${sz} h-${sz} rounded-full object-cover inline-block align-middle" alt="">`:`<span class="w-${sz} h-${sz} rounded-full bg-primary-container text-on-primary inline-flex items-center justify-center font-label-sm align-middle">${esc(String(name||'؟').charAt(0))}</span>`;
 const fmt=n=>Number(n).toLocaleString('en-US');const TODAY=new Date().toISOString().slice(0,10);
-let rows=[],status='all',q=new URLSearchParams(location.search).get('q')||'',from='',to='',ctag='all',cmaps=null,kfilter=null;
+let rows=[],status='all',q=new URLSearchParams(location.search).get('q')||'',from='',to='',ctag='all',cmaps=null,kfilter=null,svcflt='';
 const daysTo=d=>{if(!d)return null;const t=new Date(String(d).slice(0,10)+'T00:00:00Z');if(isNaN(t.getTime()))return null;return Math.round((t.getTime()-Date.now())/864e5)};
 const api=(u,m='GET',b)=>fetch(u,{method:m,headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined}).then(r=>r.json());
 async function load(){if(!window.__staff){try{const st=await api('/api/staff');window.__staff=Object.fromEntries(st.map(x=>[x.name,x.photo]))}catch(e){window.__staff={}}}rows=await api('/api/'+P.entity);rows.forEach(r=>{if(r.price!=null&&r.cost!=null)r.profit=r.price-r.cost});
@@ -330,15 +374,41 @@ function cell(r,c){const v=r[c.key];
  if(c.key==='assignee'&&v)return `<span class="inline-flex items-center gap-1">${ava(v,(window.__staff||{})[v]||'')}${esc(v)}</span>`;
  if(P.entity==='users'&&c.key==='name')return `<span class="inline-flex items-center gap-1">${ava(v,r.photo||'')}${esc(v)}</span>`;
  return (P.slug==='clients'&&c.key==='name')?`<a class="text-secondary font-semibold underline" href="/client-file?id=${r.id}">${esc(v)}</a>`:esc(v)}
-const filtered=()=>rows.filter(r=>{if(kfilter&&!match(r,kfilter))return false;if(status!=='all'&&r[P.statusKey]!=status)return false;if(q&&!JSON.stringify(Object.values(r)).includes(q))return false;if(P.period){const d=r.created||'';if(from&&d<from)return false;if(to&&d>to)return false}
+const filtered=()=>rows.filter(r=>{if(kfilter&&!match(r,kfilter))return false;if(svcflt&&String(r.service||'').trim()!==svcflt)return false;if(status!=='all'&&r[P.statusKey]!=status)return false;if(q&&!JSON.stringify(Object.values(r)).includes(q))return false;if(P.period){const d=r.created||'';if(from&&d<from)return false;if(to&&d>to)return false}
  if(P.slug==='clients'&&cmaps&&ctag!=='all'){const n=r.name;if(ctag==='rec'&&!cmaps.rec.has(n))return false;if(ctag==='rent'&&!cmaps.rent.has(n))return false;if(ctag==='cmp'&&!cmaps.cmp.has(n))return false;if(ctag==='none'&&(cmaps.rec.has(n)||cmaps.rent.has(n)))return false}return true});
 function fld([k,l,t]){const opt=t.endsWith('?');if(opt)t=t.slice(0,-1);if(t.startsWith('select:')){const o=t.slice(7).split(',');const mp=(P.maps&&P.maps[k])||{};return `<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">${l}<select name="${k}" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface">${o.map(x=>`<option value="${x}">${mp[x]?mp[x][0]:x}</option>`).join('')}</select></label>`}
  return `<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">${l}<input name="${k}" type="${t}" ${opt?'':'required'} class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>`}
+function workerForm(){
+ const B='px-space-md py-3 rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all shadow-sm';
+ const F=(l,n,t,extra)=>`<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">${l}<input name="${n}" type="${t||'text'}" ${extra||''} class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary/30"></label>`;
+ return `<div class="grid grid-cols-2 gap-space-sm">
+  <button type="button" data-wsvc="تأجير" class="wsvc ${B} bg-primary-container text-on-primary"><span class="material-symbols-outlined text-body-lg">key</span>تأجير</button>
+  <button type="button" data-wsvc="استقدام" class="wsvc ${B} bg-surface-container text-on-surface"><span class="material-symbols-outlined text-body-lg">flight_land</span>استقدام</button>
+ </div>
+ <input type="hidden" name="service" id="wsvc" value="تأجير">
+ <p id="wsvcHint" class="text-label-sm text-label-sm text-outline leading-snug">تأجير: كفالة الشركة، تُسكن تلقائياً وتظهر في عقود التأجير ومسيرات الرواتب.</p>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+  ${F('الاسم الكامل','name','text','required')}
+  ${F('الجنسية','nationality','text','required')}
+  ${F('المهنة','job','text','required')}
+  ${F('العمر','age','number','required')}
+  ${F('رقم الجواز','passport_no')}
+  ${F('انتهاء الجواز','passport_exp','date')}
+  ${F('رقم العقد','contract_no')}
+  ${F('بداية العقد','contract_start','date')}
+  ${F('انتهاء العقد (يُحسب سنتين تلقائياً لو فاضي)','contract_end','date')}
+  <label data-svc="تأجير" class="flex flex-col gap-1 text-label-md text-on-surface-variant">الراتب الشهري (ر.س)<input name="salary" type="number" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+  <label data-svc="تأجير" class="flex flex-col gap-1 text-label-md text-on-surface-variant">رقم الآيبان (IBAN)<input name="iban" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface text-right"></label>
+  <label data-svc="استقدام" class="flex flex-col gap-1 text-label-md text-on-surface-variant">سعر الاستقدام (ر.س)<input name="price" type="number" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+  <label data-svc="استقدام" class="flex flex-col gap-1 text-label-md text-on-surface-variant">نهاية الضمان<input name="warranty_end" type="date" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+  <label data-svc="استقدام" class="flex flex-col gap-1 text-label-md text-on-surface-variant">المكتب الخارجي<input name="office" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>
+ </div>`;
+}
 function draw(){const list=filtered(),sts=Object.entries(P.statuses||{}),act=P.actions||[];
  root.innerHTML=`<div class="relative px-margin py-space-lg flex flex-col gap-space-lg bg-surface-container-low overflow-hidden"><div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-space-md"><div class="flex flex-col gap-1"><div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md"><span class="material-symbols-outlined text-body-md" style="font-variation-settings:'FILL' 1;">${P.icon}</span><span>${esc(P.kicker)}</span></div><h1 class="font-headline-xl text-headline-xl text-primary font-bold tracking-tight">${esc(P.title)}</h1><p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">${esc(P.sub)}</p></div><div class="flex items-center gap-space-sm">${act.includes('export')?`<button id="btnExport" class="flex items-center gap-space-xs px-space-md py-2.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-high shadow-sm font-label-lg text-label-lg"><span class="material-symbols-outlined text-body-lg">download</span><span>تصدير إكسل</span></button>`:''}${act.includes('add')?`<button id="btnAdd" class="flex items-center gap-space-xs px-space-lg py-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary shadow-md font-label-lg text-label-lg"><span class="material-symbols-outlined text-body-lg text-secondary-container">add_circle</span><span>+ إضافة جديد</span></button>`:''}</div></div>${P.kpis.length?`<div class="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-gutter">${P.kpis.map((k,i)=>kpi(k,i)).join('')}</div>`:''}</div>
- ${P.special==='cfile'?'<div id="cfBox" class="px-margin py-space-lg"></div>':P.special==='perf'?'<div id="perfBox" class="px-margin py-space-lg"></div>':P.special==='wf'?'<div id="wfBox" class="px-margin py-space-lg"></div>':P.special==='io'?ioView():`<div class="px-margin py-space-lg flex flex-col lg:flex-row lg:items-center justify-between gap-space-md"><div class="flex flex-wrap items-center gap-space-xs">${sts.length?`<button data-st="all" class="stbtn px-space-md py-1.5 rounded-lg text-label-md font-label-md ${status==='all'?'bg-primary-container text-on-primary':'bg-surface-container-low text-on-surface'}">الكل (${rows.length})</button>`+sts.map(([k,v])=>`<button data-st="${k}" class="stbtn px-space-md py-1.5 rounded-lg text-label-md font-label-md ${status===k?'bg-primary-container text-on-primary':'bg-surface-container-low text-on-surface'}">${v[0]} (${rows.filter(r=>r[P.statusKey]==k).length})</button>`).join(''):''}${P.slug==='clients'&&cmaps?[['rec','عملاء استقدام'],['rent','عملاء تأجير'],['cmp','عندهم شكاوى'],['none','استفسار فقط']].map(([k,l])=>{const n=k==='none'?rows.filter(r=>!cmaps.rec.has(r.name)&&!cmaps.rent.has(r.name)).length:rows.filter(r=>cmaps[k].has(r.name)).length;return `<button data-ct="${k}" class="px-space-md py-1.5 rounded-lg text-label-md font-label-md ${ctag===k?'bg-secondary-container text-on-secondary-container':'bg-surface-container-low text-on-surface'}">${l} (${n})</button>`}).join(''):''}</div><div class="flex flex-wrap items-center gap-space-sm flex-1 lg:max-w-2xl"><div class="relative flex-1 min-w-[200px]"><span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline text-body-lg pointer-events-none">search</span><input id="q" value="${esc(q)}" class="w-full pr-10 pl-3 py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm focus:outline-none shadow-inner" placeholder="${esc(P.search)}"></div>${P.period?`<input id="from" type="date" value="${from}" class="px-3 py-2 bg-surface-container-low rounded-lg text-body-sm"><input id="to" type="date" value="${to}" class="px-3 py-2 bg-surface-container-low rounded-lg text-body-sm">`:''}</div></div>
+ ${P.special==='cfile'?'<div id="cfBox" class="px-margin py-space-lg"></div>':P.special==='perf'?'<div id="perfBox" class="px-margin py-space-lg"></div>':P.special==='wf'?'<div id="wfBox" class="px-margin py-space-lg"></div>':P.special==='io'?ioView():`<div class="px-margin py-space-lg flex flex-col lg:flex-row lg:items-center justify-between gap-space-md"><div class="flex flex-wrap items-center gap-space-xs">${sts.length?`<button data-st="all" class="stbtn px-space-md py-1.5 rounded-lg text-label-md font-label-md ${status==='all'?'bg-primary-container text-on-primary':'bg-surface-container-low text-on-surface'}">الكل (${rows.length})</button>`+sts.map(([k,v])=>`<button data-st="${k}" class="stbtn px-space-md py-1.5 rounded-lg text-label-md font-label-md ${status===k?'bg-primary-container text-on-primary':'bg-surface-container-low text-on-surface'}">${v[0]} (${rows.filter(r=>r[P.statusKey]==k).length})</button>`).join(''):''}${P.slug==='rental-workers'?'<span class="w-px h-6 bg-surface-container-high mx-1"></span>'+['','تأجير','استقدام'].map(v=>`<button data-svcflt="${v}" class="svcbtn px-space-md py-1.5 rounded-lg text-label-md font-label-md ${svcflt===v?'bg-primary-container text-on-primary':'bg-surface-container-low text-on-surface'}">${v||'كل الأنواع'}</button>`).join(''):''}${P.slug==='clients'&&cmaps?[['rec','عملاء استقدام'],['rent','عملاء تأجير'],['cmp','عندهم شكاوى'],['none','استفسار فقط']].map(([k,l])=>{const n=k==='none'?rows.filter(r=>!cmaps.rec.has(r.name)&&!cmaps.rent.has(r.name)).length:rows.filter(r=>cmaps[k].has(r.name)).length;return `<button data-ct="${k}" class="px-space-md py-1.5 rounded-lg text-label-md font-label-md ${ctag===k?'bg-secondary-container text-on-secondary-container':'bg-surface-container-low text-on-surface'}">${l} (${n})</button>`}).join(''):''}</div><div class="flex flex-wrap items-center gap-space-sm flex-1 lg:max-w-2xl"><div class="relative flex-1 min-w-[200px]"><span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline text-body-lg pointer-events-none">search</span><input id="q" value="${esc(q)}" class="w-full pr-10 pl-3 py-2 bg-surface-container-low rounded-lg text-body-sm font-body-sm focus:outline-none shadow-inner" placeholder="${esc(P.search)}"></div>${P.period?`<input id="from" type="date" value="${from}" class="px-3 py-2 bg-surface-container-low rounded-lg text-body-sm"><input id="to" type="date" value="${to}" class="px-3 py-2 bg-surface-container-low rounded-lg text-body-sm">`:''}</div></div>
  ${kfilter?'<div class="px-margin pt-space-md"><button id="kfClear" type="button" class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary text-label-md">تصفية مفعّلة — عرض كل السجلات ✕</button></div>':''}<div class="px-margin pb-space-2xl"><div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-right border-collapse min-w-[900px]"><thead><tr class="bg-surface-container-low text-outline font-label-md text-label-md h-12">${P.columns.map(c=>`<th class="px-space-md">${c.label}</th>`).join('')}${act.includes('archive')?'<th class="px-space-md text-center">الإجراءات</th>':''}</tr></thead><tbody class="font-body-md text-body-md">${list.length?list.map(r=>`<tr class="hover:bg-surface-container-low/60 h-14 border-b border-surface-container-high/40">${P.columns.map(c=>`<td class="px-space-md">${cell(r,c)}</td>`).join('')}${act.includes('archive')?`<td class="px-space-md text-center"><button data-arch="${r.id}" class="px-2 py-1 rounded-lg text-label-sm hover:bg-surface-container text-on-surface-variant flex items-center gap-1 mx-auto"><span class="material-symbols-outlined text-body-md">archive</span>أرشفة</button></td>`:''}</tr>`).join(''):'<tr><td colspan="20" class="p-8 text-center text-outline">لا توجد سجلات مطابقة</td></tr>'}</tbody></table></div><div class="px-space-md py-3 border-t border-surface-container-high/40 text-label-sm text-outline">إظهار ${list.length} من ${rows.length} سجل · الأحدث أولاً</div></div></div>${P.roles?'<div id="rolesBox" class="px-margin pb-space-2xl"></div>':''}`}
- <div id="modal" class="hidden fixed inset-0 bg-black/40 z-[70] flex items-center justify-center p-4"><form id="form" class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-lg p-space-lg flex flex-col gap-space-md max-h-[90vh] overflow-y-auto"><h2 class="font-headline-sm text-headline-sm text-primary">إضافة سجل جديد</h2>${(P.form||[]).filter(f=>!(P.slug==='clients'&&f[0]==='assignee')).map(fld).join('')}<div id="err" class="text-error text-label-md"></div><div class="flex gap-space-sm justify-end"><button type="button" id="cancel" class="px-space-md py-2 rounded-lg bg-surface-container">إلغاء</button><button class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">حفظ</button></div></form></div>`;
+ <div id="modal" class="hidden fixed inset-0 bg-black/40 z-[70] flex items-center justify-center p-4"><form id="form" class="bg-surface-container-lowest rounded-xl shadow-xl w-full ${P.slug==='rental-workers'?'max-w-4xl':'max-w-lg'} p-space-lg flex flex-col gap-space-md max-h-[92vh] overflow-y-auto"><h2 class="font-headline-sm text-headline-sm text-primary">${P.slug==='rental-workers'?'إضافة عاملة جديدة':'إضافة سجل جديد'}</h2>${P.slug==='rental-workers'?workerForm():(P.form||[]).filter(f=>!(P.slug==='clients'&&f[0]==='assignee')).map(fld).join('')}<div id="err" class="text-error text-label-md"></div><div class="flex gap-space-sm justify-end"><button type="button" id="cancel" class="px-space-md py-2 rounded-lg bg-surface-container">إلغاء</button><button class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">حفظ</button></div></form></div>`;
  bind(list);if(P.roles)rolesView();if(P.special==='perf')perfView();if(P.special==='cfile')cfileView();if(P.special==='wf')wfView();if(P.slug==='users-permissions')usersExtra(list);if(P.slug==='rental-workers')workersExtra(list)}
 
 async function perfView(){const box=$('#perfBox');const h0=root.firstElementChild;const sp0=h0.querySelector('p');if(sp0)sp0.textContent='الإنتاجية اليومية الآلية والتقييم الشهري وتقرير أداء الموظفين.';h0.querySelectorAll('#btnAdd').forEach(x=>x.style.display='none');h0.querySelectorAll('.grid').forEach(x=>x.style.display='none');const month=window.__pm||TODAY.slice(0,7);const rows=await api('/api/performance?month='+month);
@@ -382,6 +452,13 @@ function bind(list){
  document.querySelectorAll('[data-kf]').forEach(b=>b.onclick=()=>{const k=(P.kpis||[])[+b.dataset.kf];if(!k)return;kfilter={...(k.f||{})};status='all';draw()});
  const kfc=$('#kfClear');if(kfc)kfc.onclick=()=>{kfilter=null;draw()};
  document.querySelectorAll('.stbtn').forEach(b=>b.onclick=()=>{status=b.dataset.st;draw()});
+ document.querySelectorAll('.svcbtn').forEach(b=>b.onclick=()=>{svcflt=b.dataset.svcflt;draw()});
+ const svcSet=v=>{const hid=$('#wsvc');if(hid)hid.value=v;
+  document.querySelectorAll('[data-wsvc]').forEach(x=>{const on=x.dataset.wsvc===v;x.className='wsvc px-space-md py-3 rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all shadow-sm '+(on?'bg-primary-container text-on-primary':'bg-surface-container text-on-surface')});
+  document.querySelectorAll('[data-svc]').forEach(el=>{el.style.display=el.dataset.svc===v?'':'none';if(el.dataset.svc!==v)el.querySelectorAll('input').forEach(i=>{i.value=''})});
+  const hint=$('#wsvcHint');if(hint)hint.textContent=v==='تأجير'?'تأجير: كفالة الشركة، تُسكن تلقائياً وتظهر في عقود التأجير ومسيرات الرواتب.':'استقدام: كفالة العميل، عقد سنتين + ضمان ٣ أشهر، بدون سكن أو راتب شهري.'};
+ document.querySelectorAll('[data-wsvc]').forEach(b=>b.onclick=()=>svcSet(b.dataset.wsvc));
+ if(document.querySelector('[data-wsvc]'))svcSet(($('#wsvc')||{}).value||'تأجير');
  document.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{ctag=b.dataset.ct;draw()});
  const qi=$('#q');if(qi)qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;draw();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
  ['from','to'].forEach(id=>{const e=$('#'+id);if(e)e.onchange=()=>{id==='from'?from=e.value:to=e.value;draw()}});
