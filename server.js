@@ -10,7 +10,7 @@ const crypto=require('node:crypto');
 const hashPw=(pw,salt=crypto.randomBytes(8).toString('hex'))=>salt+':'+crypto.scryptSync(String(pw),salt,32).toString('hex');
 const checkPw=(pw,h)=>{if(!h)return false;const [s,x]=h.split(':');return hashPw(pw,s)===h};
 const sessions=new Map();
-const ROLES=['المدير','موظف استقدام','موظف إيجار','موارد بشرية','مبيعات','خدمة عملاء'];
+const ROLES=['المدير','موظف استقدام','موظف إيجار','موارد بشرية','مبيعات','خدمة عملاء','موظف'];
 const DEFM=[[1,1,1,1,1,1],[1,1,1,0,1,1],[1,1,0,0,1,1],[1,0,1,0,1,1],[1,1,1,0,1,1],[1,1,1,0,0,0],[1,0,0,1,0,0],[1,0,0,0,0,0],[1,0,0,0,0,0]];
 let MC=null;const matrix=async()=>{if(MC&&Date.now()-MC.t<5000)return MC.m;const r=(await store.settings()).roles;MC={t:Date.now(),m:r?JSON.parse(r):DEFM};return MC.m};
 const can=(role,menu,M)=>{if(role==='المدير')return true;const j=ROLES.indexOf(role);return j>=0&&!!M[menu][j]};
@@ -19,13 +19,15 @@ async function userPages(sess){if(!sess||sess.role==='المدير')return null;
  return null}
 async function canPage(sess,slug,M){if(!sess)return false;if(sess.role==='المدير')return true;if(slug==='profile')return true;
  const p=await userPages(sess);if(p)return p.has(slug)||(slug==='client-file'&&p.has('clients'));
+ if(sess.role==='موظف')return slug==='my-leaves';
+ if(slug==='hr-policies'||slug==='leaves')return sess.role==='موارد بشرية';
  return can(sess.role,PAGEMENU[slug]??0,M)}
 async function canMenu(sess,mn,M){if(!sess)return false;if(sess.role==='المدير')return true;
  const p=await userPages(sess);if(p)return Object.entries(PAGEMENU).some(([sl,m])=>m===mn&&p.has(sl));
  return can(sess.role,mn,M)}
-const ENTMENU={clients:1,complaints:1,orders:2,rentals:3,packages:3,payments:3,workers:4,housing:5,employees:6,users:8,movements:0,evaluations:7,performance:7,notes:1,attachments:1};
+const ENTMENU={policies:6,leaves:6,clients:1,complaints:1,orders:2,rentals:3,packages:3,payments:3,workers:4,housing:5,employees:6,users:8,movements:0,evaluations:7,performance:7,notes:1,attachments:1};
 const OPENREAD=new Set(['workers','orders','housing','complaints','rentals','movements','clients','packages']);
-const PAGEMENU={'dashboard':0,'clients':1,'website-hub':1,'complaints-disputes':1,'recruitment-dashboard':2,'recruitment-workflow':2,'recruitment-import-export':2,'rental-dashboard':3,'rental-contracts':3,'payroll-management':3,'payroll-packages':3,'rental-workers':4,'accommodation-dashboard':5,'housing-workers':5,'worker-lifecycle':5,'hr-management':6,'rental-reports':7,'recruitment-reports':7,'users-permissions':8,'client-file':1,'performance':7};
+const PAGEMENU={'dashboard':0,'clients':1,'website-hub':1,'complaints-disputes':1,'recruitment-dashboard':2,'recruitment-workflow':2,'recruitment-import-export':2,'rental-dashboard':3,'rental-contracts':3,'payroll-management':3,'payroll-packages':3,'rental-workers':4,'accommodation-dashboard':5,'housing-workers':5,'worker-lifecycle':5,'hr-management':6,'rental-reports':7,'recruitment-reports':7,'users-permissions':8,'client-file':1,'performance':7,'hr-policies':6,'leaves':6,'my-leaves':6};
 const MENUS_ALL=(role,M)=>Array.from({length:9},(_,i)=>can(role,i,M));
 const getSess=req=>{if(process.env.AUTOLOGIN)return {id:0,name:'محمد الشمري',role:'المدير',login:'demo'};const m=/(?:^|; )sid=([a-f0-9]+)/.exec(req.headers.cookie||'');return m&&sessions.get(m[1])};
 const strip=r=>{if(!r)return r;const {hash,_rid,...x}=r;return x};
@@ -89,7 +91,49 @@ function serveStatic(res,base,rel){const r=path.normalize(decodeURIComponent(rel
 async function toHousing(w,purpose,src){if(!(await list('housing',0)).some(h=>h.name===w.name))await ins('housing',{name:w.name,building:'سكن النرجس',room:'غرفة 1',capacity:4,purpose,entry:today(),days:0,cost:350,status:'in',source:src,created:today()});await upd(w.id,{status:'housed'});await logm('دخول '+w.name+' إلى السكن: '+purpose,null,src,w.name)}
 async function outHousing(w,status,why,src){for(const h of (await list('housing',0)).filter(h=>h.name===w.name))await store.archive(h.id,'housing');await upd(w.id,{status});await logm('خروج '+w.name+' من السكن: '+why,null,src,w.name)}
 const STAGES=['new','select','contract','visa','travel','arrival','delivery','warranty','done'];
-async function rules(e,id,before,b,isNew){
+const leaveDayCount=(from,to,pol)=>{const a=new Date(String(from||'')+'T00:00:00Z'),z=new Date(String(to||'')+'T00:00:00Z');
+ if(isNaN(a.getTime())||isNaN(z.getTime())||z<a)return 0;let n=0;const d=new Date(a);
+ while(d<=z){const wd=d.getUTCDay();if(pol&&+pol.weekend?true:(pol&&!+pol.weekend?(wd!==5&&wd!==6):true))n++;d.setUTCDate(d.getUTCDate()+1)}
+ return n};
+async function leaveBalance(employee,pol,excludeId){if(!pol)return 0;const yr=today().slice(0,4);
+ const ls=(await list('leaves',0)).filter(l=>String(l.employee||'')===String(employee||'')&&l.status==='approved'&&String(l.type||'')===String(pol.code||'')&&String(l.from||'').slice(0,4)===yr&&String(l._rid||l.id)!==String(excludeId||''));
+ const used=ls.reduce((t,l)=>t+(+l.days||0),0);return Math.max(0,(+pol.days||0)-used)}
+async function notifyUsers(names,text,link){for(const n of new Set((names||[]).filter(Boolean)))await ins('notifications',{user:n,text:String(text||''),link:link||'',read:0,created:today()})}
+async function leaveApprovers(){return (await list('users',0)).filter(u=>u.status==='active'&&['المدير','موارد بشرية'].includes(u.role)).map(u=>u.name)}
+async function leaveOwnerUsers(name){const us=(await list('users',0)).filter(u=>u.name===name||u.employee===name).map(u=>u.name);return us.length?us:[name]}
+
+async function rules(e,id,before,b,isNew,sess){
+ if(e==='leaves'){
+  const pols=await list('policies',0),findPol=c=>pols.find(x=>String(x.code||'')===String(c||''))||pols.find(x=>String(x.name||'')===String(c||''));
+  if(isNew){
+   if(!b.employee)throw new Error('اختر الموظف');
+   const p=findPol(b.type);if(!p)throw new Error('نوع الإجازة غير موجود');
+   if(!b.from||!b.to)throw new Error('حدد تاريخ البداية والنهاية');
+   if(String(b.to)<String(b.from))throw new Error('تاريخ النهاية قبل تاريخ البداية');
+   const days=leaveDayCount(b.from,b.to,p);if(!days)throw new Error('مدة الإجازة صفر — تحقق من التواريخ');
+   b.type=p.code;b.type_name=p.name;b.policy_id=p._rid||p.id;b.days=days;b.pay_pct=p.pay_pct||'100%';b.status='pending';
+   if(+p.days>0){const rem=await leaveBalance(b.employee,p);if(rem<=0)throw new Error('لا يوجد رصيد متبقٍ من '+p.name+' لهذا الموظف');}
+   delete b.decided_by;delete b.decided_at;
+   await notifyUsers(await leaveApprovers(),'طلب إجازة جديد من '+b.employee+' — '+p.name+' '+days+' أيام','/leaves');
+  }else{
+   if(sess&&sess.role==='موظف'){
+    if(b.status!=='cancelled')throw new Error('غير مصرح');
+    if(String(before.employee||'')!==String(sess.name||''))throw new Error('غير مصرح');
+   }
+   if(b.status&&b.status!==before.status){
+    const p=findPol(before.type);
+    if(b.status==='approved'){
+     const rem=await leaveBalance(before.employee,p,before._rid||before.id);
+     if(p&&+p.days>0&&rem<(+before.days||0))throw new Error('الرصيد المتبقي '+rem+' يوم فقط، والطلب '+(before.days||0)+' يوم');
+     b.decided_at=today();b.decided_by=sess?sess.name:'';
+     await notifyUsers(await leaveOwnerUsers(before.employee),'تمت الموافقة على إجازتك '+(before.type_name||'')+' ('+(before.days||0)+' أيام)','/my-leaves');
+    }else if(b.status==='rejected'){
+     b.decided_at=today();b.decided_by=sess?sess.name:'';
+     await notifyUsers(await leaveOwnerUsers(before.employee),'تم رفض إجازتك '+(before.type_name||'')+(b.decision_note?' — '+b.decision_note:''),'/my-leaves');
+    }
+   }
+  }
+ }
  if(!isNew&&e==='clients'&&b.name&&b.name!==before.name){const o=before.name;for(const x of (await list('orders',0)).filter(x=>x.client===o))await upd(x.id,{client:b.name});for(const x of (await list('rentals',0)).filter(x=>x.client===o))await upd(x.id,{client:b.name});for(const x of (await list('complaints',0)).filter(x=>x.client===o))await upd(x.id,{client:b.name})}
  if(isNew&&(e==='orders'||e==='rentals')&&b.client){const cl=(await list('clients',0)).find(x=>x.name===b.client||(b.phone&&x.phone&&x.phone===b.phone));if(!cl)await ins('clients',{name:b.client,type:'فرد',idno:b.idno||'',phone:b.phone||'',city:b.city||'',assignee:b.assignee||'',status:'pending',dues:0,complaints:0,source:b.source==='الموقع'?'الموقع':(e==='orders'?'عقد استقدام':'عقد إيجار'),site_id:b.site_id||'',created:today()})}
  if(!isNew&&e==='workers'&&b.name&&b.name!==before.name){const o=before.name;for(const x of (await list('orders',0)).filter(x=>x.worker===o))await upd(x.id,{worker:b.name});for(const x of (await list('rentals',0)).filter(x=>x.worker===o))await upd(x.id,{worker:b.name});for(const x of (await list('housing',0)).filter(x=>x.name===o))await upd(x.id,{name:b.name});for(const x of (await list('payments',0)).filter(x=>x.worker===o))await upd(x.id,{worker:b.name})}
@@ -166,6 +210,19 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
    const pgs=await userPages(sess);
   return send(res,200,{id:sess.id,name:sess.name,role:sess.role,login:sess.login||'',photo:(meU&&meU.photo)||'',phone:(meU&&meU.phone)||'',siteRole:site.siteRole(sess),perm:MENUS_ALL(sess.role,M),pages:pgs?[...pgs]:null})}
  // ===== بروفايل المستخدم + التنبيهات + الصفحة الشخصية =====
+ if(u==='/api/leave-balance'){const emp=sess.role==='موظف'?sess.name:(url.searchParams.get('employee')||'');const pols=(await list('policies',0)).filter(p=>+p.active!==0);
+  const out=[];for(const p of pols)out.push({code:p.code,name:p.name,days:+p.days||0,remaining:await leaveBalance(emp,p),pay_pct:p.pay_pct||''});
+  return send(res,200,{employee:emp,items:out})}
+ {const mlv=/^\/api\/leaves\/(\d+)\/attachment$/.exec(u);if(mlv&&req.method==='GET'){const l=await store.get(+mlv[1]);if(!l||!l.attachment_data)return send(res,404,{error:'لا يوجد مرفق'});
+  if(sess.role==='موظف'&&String(l.employee||'')!==String(sess.name||''))return send(res,403,{error:'غير مصرح'});
+  const buf=Buffer.from(String(l.attachment_data),'base64');res.writeHead(200,{'content-type':l.attachment_type||'application/octet-stream','content-disposition':"inline; filename*=UTF-8''"+encodeURIComponent(l.attachment||'file'),'content-length':buf.length});return res.end(buf)}}
+ if(u==='/api/staff-account'&&req.method==='POST'){if(!['المدير','موارد بشرية'].includes(sess.role))return send(res,403,{error:'غير مصرح'});
+  const b=await body(req);const login=String(b.login||'').trim(),nm=String(b.name||'').trim();if(!nm)return send(res,400,{error:'اسم الموظف مطلوب'});
+  if(!login)return send(res,400,{error:'أدخل بريد أو جوال الدخول'});
+  const pw=String(b.password||'').trim();if(pw.length<4)return send(res,400,{error:'كلمة المرور 4 أحرف على الأقل'});
+  const us=await list('users',0);if(us.some(x=>String(x.login||'').toLowerCase()===login.toLowerCase()))return send(res,409,{error:'هذا الدخول مستخدم مسبقاً'});
+  const id=await store.insert('users',{name:nm,login,hash:hashPw(pw),role:'موظف',employee:nm,pages:['my-leaves'],status:'active',source:'الموظفون',created:today()},today());
+  return send(res,200,{id})}
  if(u==='/api/staff'){const us=await list('users',0);return send(res,200,us.filter(x=>x.status!=='disabled').map(x=>({name:x.name,photo:x.photo||''})))}
  if(u==='/api/profile'){
   const meU=sess.id?await store.get(sess.id):null;if(!meU)return send(res,404,{error:'غير موجود'});
@@ -199,10 +256,15 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   ach.points=ach.orders*3+ach.rentals*3+ach.clients+ach.complaints*2;
   return send(res,200,{tasks,ach})}
 
-  if(!u.startsWith('/api/')){const slug=(u==='/'?'dashboard':u.slice(1));if(slug in PAGEMENU&&!(await canPage(sess,slug,M))){res.writeHead(302,{location:'/dashboard'});return res.end()}}
+  if(!u.startsWith('/api/')){const slug=(u==='/'?'dashboard':u.slice(1));if(slug in PAGEMENU&&!(await canPage(sess,slug,M))){res.writeHead(302,{location:sess.role==='موظف'?'/my-leaves':'/dashboard'});return res.end()}}
   else{const e0=u.split('/')[2];if(e0==='settings'){if(req.method==='PUT'&&sess.role!=='المدير')return send(res,403,{error:'غير مصرح'})}
    else{const mn=ENTMENU[e0];const isRead=req.method==='GET'&&!u.includes('export.csv');if(mn===undefined&&sess.role!=='المدير')return send(res,403,{error:'غير مصرح'});
-    if(mn!==undefined&&!(await canMenu(sess,mn,M))&&!(isRead&&OPENREAD.has(e0))&&!(e0==='movements'&&req.method==='POST'))return send(res,403,{error:'ليس لديك صلاحية على هذا القسم'})}}}
+    if(mn!==undefined){
+     const isWrite=req.method!=='GET',hrRole=['المدير','موارد بشرية'].includes(sess.role);let allow;
+     if(e0==='policies')allow=!isWrite||hrRole;
+     else if(e0==='leaves')allow=hrRole||sess.role==='موظف';
+     else allow=(await canMenu(sess,mn,M))||(isRead&&OPENREAD.has(e0))||(e0==='movements'&&req.method==='POST');
+     if(!allow)return send(res,403,{error:'ليس لديك صلاحية على هذا القسم'})}}}}
  if(u.startsWith('/api/')){const p=u.split('/').filter(Boolean),e=p[1];
   {const mcv=/^\/api\/workers\/(\d+)\/cv$/.exec(u);if(mcv&&req.method==='GET'){const w=await store.get(+mcv[1]);if(!w)return send(res,404,{error:'العاملة غير موجودة'});
    const ats=(await list('attachments',0)).filter(a=>String(a.worker_id)===String(mcv[1])).sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
@@ -227,10 +289,10 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   if(e==='attachments'&&p[3]==='file'){const d=await store.get(+p[2]);if(!d)return send(res,404,{error:'not found'});res.writeHead(200,{'content-type':d.type||'application/octet-stream','content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(d.filename)});return res.end(Buffer.from(d.data,'base64'))}
   if(p[2]==='export.csv'){let rows=await list(e,0);const ids=url.searchParams.get('ids');if(ids)rows=rows.filter(r=>ids.split(',').includes(String(r.id)));const cols=(url.searchParams.get('cols')||'').split(',').filter(Boolean).map(c=>c.split(':'));const cs=cols.length?cols:Object.keys(rows[0]||{}).map(k=>[k,k]);
    res.writeHead(200,{'content-type':'text/csv; charset=utf-8','content-disposition':`attachment; filename="${e}.csv"`});return res.end('﻿'+[cs.map(c=>c[1]).join(','),...rows.map(r=>cs.map(c=>'"'+String(r[c[0]]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n'))}
-  if(req.method==='GET'&&!p[2]){let rs=(await list(e,url.searchParams.get('archived')==='1'?1:0)).map(strip).map(r=>e==='attachments'?{...r,data:undefined}:r);if(sess&&sess.role!=='المدير'&&['orders','clients','complaints','rentals','movements'].includes(e))rs=rs.map(r=>r.assignee&&r.assignee!==sess.name?{...r,assignee:''}:r);return send(res,200,rs)}
-  if(req.method==='POST'&&!p[2]){const b=await body(req);b.created=b.created||today();if(sess&&['orders','rentals','clients','complaints'].includes(e))b.assignee=sess.name;if(e==='users'){if(b.password){b.hash=hashPw(b.password);delete b.password}else b.hash=hashPw('1234')}await rules(e,0,null,b,true);const nid=await store.insert(e,b,b.created||'');return send(res,200,{id:nid})}
+  if(req.method==='GET'&&!p[2]){let rs=(await list(e,url.searchParams.get('archived')==='1'?1:0)).map(strip);if(sess&&sess.role==='موظف'&&e==='leaves')rs=rs.filter(r=>String(r.employee||'')===String(sess.name||''));if(sess&&sess.role==='موظف'&&e==='policies')rs=rs.filter(r=>+r.active!==0);rs=rs.map(r=>e==='attachments'?{...r,data:undefined}:r);if(sess&&sess.role!=='المدير'&&['orders','clients','complaints','rentals','movements'].includes(e))rs=rs.map(r=>r.assignee&&r.assignee!==sess.name?{...r,assignee:''}:r);return send(res,200,rs)}
+  if(req.method==='POST'&&!p[2]){const b=await body(req);b.created=b.created||today();if(sess&&sess.role==='موظف'&&e==='leaves'){b.employee=sess.name;b.status='pending';}if(sess&&['orders','rentals','clients','complaints'].includes(e))b.assignee=sess.name;if(e==='users'){if(b.password){b.hash=hashPw(b.password);delete b.password}else b.hash=hashPw('1234')}await rules(e,0,null,b,true,sess);const nid=await store.insert(e,b,b.created||'');return send(res,200,{id:nid})}
   if(req.method==='POST'&&p[3]==='archive'){await store.archive(+p[2],e);return send(res,200,{ok:1})}
-  if(req.method==='PATCH'){const b=await body(req);const before=await store.get(+p[2]);if(!before)return send(res,404,{error:'not found'});if(e==='users'&&b.password){b.hash=hashPw(b.password);delete b.password}const {id:_i,...bd}=before;await rules(e,+p[2],bd,b,false);delete b.replace_worker;await upd(+p[2],b);return send(res,200,{ok:1})}
+  if(req.method==='PATCH'){const b=await body(req);const before=await store.get(+p[2]);if(!before)return send(res,404,{error:'not found'});if(sess&&sess.role==='موظف'&&e==='leaves'){if(String(before.employee||'')!==String(sess.name||''))return send(res,403,{error:'غير مصرح'});if(b.status!=='cancelled')return send(res,403,{error:'غير مصرح'});}if(e==='users'&&b.password){b.hash=hashPw(b.password);delete b.password}const {id:_i,...bd}=before;await rules(e,+p[2],bd,b,false,sess);delete b.replace_worker;await upd(+p[2],b);return send(res,200,{ok:1})}
   return send(res,404,{error:'not found'})}
  if(u==='/')u='/dashboard';
  const f=u.startsWith('/static/')?path.join(__dirname,'public',path.basename(u)):path.join(__dirname,'pages',u.slice(1).replace(/[^a-z-]/g,'')+'.html');
@@ -240,6 +302,20 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
  if(!(await store.count())){
   if(process.env.SEED_DEMO!=='true'){await store.bulk([['users',{name:'المدير',login:'admin@alhassan.sa',role:'المدير',employee:'المدير',status:'active',source:'النظام',created:today(),hash:hashPw('1234')}]]);console.log('أنشئ مستخدم المدير admin@alhassan.sa / 1234')}
   else{const rows=[];for(const [e,l] of Object.entries(seedAll))for(const r of l)rows.push([e,r,r.created||'']);await store.bulk(rows)}}
+ if(!(await list('policies',0)).length){
+  const POLS=[['إجازة سنوية','annual',21,'100%','رصيد 21 يوماً سنوياً بأجر كامل، ويزيد إلى 30 يوماً بعد إتمام 5 سنوات خدمة. تحتاج موافقة المدير.','نظام العمل م.109',1,0],
+   ['إجازة مرضية','sick',120,'100% / 75% / 0%','30 يوماً بأجر كامل، ثم 60 يوماً بثلاثة أرباع الأجر، ثم 30 يوماً بدون أجر. تحتاج تقريراً طبياً معتمداً.','نظام العمل م.117',1,1],
+   ['إجازة وضع (أمومة)','maternity',70,'100%','إجازة وضع لمدة 10 أسابيع كاملة الأجر.','نظام العمل م.151',1,1],
+   ['إجازة مولود جديد (أبوة)','paternity',3,'100%','3 أيام لمن يُرزق بمولود.','نظام العمل م.113',1,1],
+   ['إجازة زواج','marriage',5,'100%','5 أيام، تُمنح مرة واحدة خلال مدة الخدمة.','نظام العمل م.113',1,1],
+   ['إجازة وفاة زوج أو أصل أو فرع','bereavement-1',5,'100%','5 أيام عند وفاة الزوج أو أحد الأصول أو الفروع.','نظام العمل م.113',1,1],
+   ['إجازة وفاة أخ أو أخت','bereavement-2',3,'100%','3 أيام عند وفاة الأخ أو الأخت.','نظام العمل م.113',1,1],
+   ['إجازة عدة الوفاة','iddah',130,'100%','4 أشهر و10 أيام لزوجة المتوفى.','نظام العمل م.160',1,1],
+   ['إجازة حج','hajj',10,'100%','10 أيام مرة واحدة خلال الخدمة، بعد إتمام سنتين خدمة.','نظام العمل م.114',1,1],
+   ['إجازة اختبارات','exams',5,'100%','5 أيام كحد أقصى لأداء الاختبارات، بموجب إثبات من الجهة التعليمية.','سياسة داخلية',1,1],
+   ['إجازة بدون راتب','unpaid',0,'0%','بموافقة المدير، بحد أقصى 30 يوماً في السنة.','نظام العمل م.116',1,0]];
+  for(const [name,code,days,pct,desc,ref,weekend,doc] of POLS)await store.insert('policies',{name,code,days,pay_pct:pct,desc,ref,weekend,doc_required:doc,active:1,source:'النظام',created:today()},today());
+  console.log('أُنشئت 11 سياسة إجازة افتراضية')}
  const usL=await list('users',0),adm=usL.find(u=>u.login==='admin@alhassan.sa');
  if(!adm){await store.insert('users',{name:'المدير',login:'admin@alhassan.sa',role:'المدير',employee:'المدير',status:'active',source:'النظام',created:today(),hash:hashPw('1234')},today());console.log('أنشئ مستخدم المدير admin@alhassan.sa / 1234')}
  else if(process.env.ADMIN_RESET==='1'){await upd(adm.id,{hash:hashPw('1234')});console.log('أعيد تعيين باسورد المدير إلى 1234')}
