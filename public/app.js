@@ -194,6 +194,185 @@ if(location.pathname==='/rental-contracts'){(async()=>{
   location.reload()},true);
 })()}
 
+// ===== الموارد البشرية: سياسات الإجازات + الإجازات =====
+const HR_E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const HR_API=async(u,m,b)=>{const r=await fetch(u,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});
+ let j={};try{j=await r.json()}catch(_){}
+ if(!r.ok)throw new Error(j.error||('خطأ '+r.status));return j};
+const HR_DAYS=(from,to,weekend)=>{const a=new Date(String(from||'')+'T00:00:00Z'),z=new Date(String(to||'')+'T00:00:00Z');
+ if(isNaN(a.getTime())||isNaN(z.getTime())||z<a)return 0;let n=0;const d=new Date(a);
+ while(d<=z){const wd=d.getUTCDay();if(+weekend?true:(wd!==5&&wd!==6))n++;d.setUTCDate(d.getUTCDate()+1)}return n};
+const HR_ST={pending:['جاري الحصول على موافقة','bg-tertiary-fixed text-on-tertiary-fixed-variant'],
+ approved:['مقبول','bg-secondary-container text-on-secondary-container'],
+ rejected:['مرفوض','bg-error-container text-on-error-container'],
+ cancelled:['ملغي','bg-surface-container text-on-surface-variant']};
+const HR_PILL=s=>{const v=HR_ST[s]||HR_ST.pending;return '<span class="px-2.5 py-1 rounded-full '+v[1]+' font-label-sm text-label-sm font-bold whitespace-nowrap">'+v[0]+'</span>'};
+const HR_MONTH=()=>new Date().toISOString().slice(0,7);
+const AR_Q=n=>{n=+n||0;if(!n)return 'لا طلبات';if(n===1)return 'طلب واحد';if(n===2)return 'طلبان';if(n<=10)return n+' طلبات';return n+' طلباً'};
+const AR_D=n=>{n=+n||0;if(n===1)return 'يوم واحد';if(n===2)return 'يومان';if(n<=10)return n+' أيام';return n+' يوماً'};
+function setBadge(path,txt){const a=document.querySelector('#sidebar a[data-path="'+path+'"]');if(!a)return;
+ let b=a.querySelector('span.rounded-full');
+ if(!txt){if(b)b.style.display='none';return}
+ if(!b){b=document.createElement('span');b.className='px-space-xs py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm';a.appendChild(b)}
+ b.textContent=txt;b.style.display=''}
+function hrReadFile(input,cb){const f=input.files&&input.files[0];if(!f){cb(null);return}
+ if(f.size>3*1024*1024){alert('المرفق أكبر من 3 ميجابايت');input.value='';cb(null);return}
+ const fr=new FileReader();fr.onload=()=>cb({name:f.name,type:f.type,data:String(fr.result).split(',')[1]});fr.readAsDataURL(f)}
+
+if(location.pathname==='/hr-policies'){(async()=>{
+ const body=document.getElementById('polBody');let pols=[];
+ const modal=document.getElementById('policyModal'),form=document.getElementById('policyForm');
+ const val=id=>document.getElementById(id).value.trim();
+ const setv=(id,v)=>{document.getElementById(id).value=v==null?'':v};
+ const close=()=>{modal.classList.add('hidden');document.getElementById('polErr').textContent=''};
+ const open=id=>{const p=id?pols.find(x=>String(x.id)===String(id)):null;
+  document.getElementById('polModalTitle').textContent=p?'تعديل سياسة إجازة':'إضافة سياسة إجازة جديدة';
+  setv('polId',p?p.id:'');setv('polName',p?p.name:'');setv('polCode',p?p.code:'');setv('polDays',p?(p.days==null?'':p.days):'21');
+  setv('polPct',p?(p.pay_pct||''):'100%');setv('polDesc',p?p.desc:'');
+  document.getElementById('polActive').checked=p?+p.active!==0:true;
+  document.getElementById('polDoc').checked=p?!!+p.doc_required:false;
+  document.getElementById('polWeekend').checked=p?!!+p.weekend:true;
+  modal.classList.remove('hidden')};
+ const draw=()=>{document.getElementById('polCount').textContent=pols.length+' سياسة';setBadge('hr-policies',String(pols.length));
+  body.innerHTML=pols.length?pols.map((p,i)=>`<tr class="border-t border-surface-container-high/40 hover:bg-surface-container-low/40 align-top">
+<td class="px-space-md py-3"><div class="flex items-center gap-2"><span class="w-6 h-6 rounded-md bg-surface-container text-on-surface-variant flex items-center justify-center font-label-sm text-label-sm">${i+1}</span>
+<div class="flex flex-col"><span class="font-label-lg text-label-lg text-primary font-semibold">${HR_E(p.name)}</span><span class="font-label-sm text-label-sm text-outline" dir="ltr">${HR_E(p.code)}</span></div></div></td>
+<td class="px-space-md py-3"><span class="font-label-lg text-label-lg text-primary font-bold">${+p.days||0}</span><span class="font-label-sm text-label-sm text-outline"> يوم</span></td>
+<td class="px-space-md py-3"><span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">${HR_E(p.pay_pct||'')}</span></td>
+<td class="px-space-md py-3 max-w-xl"><p class="font-body-sm text-body-sm text-on-surface-variant leading-snug">${HR_E(p.desc||'')}</p></td>
+<td class="px-space-md py-3"><span class="font-label-sm text-label-sm text-outline whitespace-nowrap">${HR_E(p.ref||'')}</span></td>
+<td class="px-space-md py-3">${+p.active!==0?'<span class="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold">مفعلة</span>':'<span class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-bold">موقوفة</span>'}</td>
+<td class="px-space-md py-3"><div class="flex items-center gap-1">
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" data-edit="${p.id}" title="تعديل"><span class="material-symbols-outlined text-body-lg">edit</span></button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" data-tog="${p.id}" data-on="${+p.active!==0?1:0}" title="إيقاف/تفعيل"><span class="material-symbols-outlined text-body-lg">${+p.active!==0?'pause_circle':'play_circle'}</span></button>
+</div></td></tr>`).join(''):'<tr><td colspan="7" class="px-space-md py-10 text-center text-outline font-body-md">لا توجد سياسات بعد — اضغط «إضافة سياسة».</td></tr>';
+  body.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>open(b.dataset.edit));
+  body.querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{try{await HR_API('/api/policies/'+b.dataset.tog,'PATCH',{active:b.dataset.on==='1'?0:1});pols=await HR_API('/api/policies');draw()}catch(e){alert(e.message)}})};
+ document.getElementById('addPolicy').onclick=()=>open(null);
+ document.getElementById('polClose').onclick=close;document.getElementById('polCancel').onclick=close;
+ form.onsubmit=async e=>{e.preventDefault();const id=val('polId');
+  const b={name:val('polName'),code:val('polCode'),days:+val('polDays')||0,pay_pct:val('polPct')||'100%',desc:val('polDesc'),ref:((pols.find(x=>String(x.id)===String(val('polId')))||{}).ref||''),
+   active:document.getElementById('polActive').checked?1:0,doc_required:document.getElementById('polDoc').checked?1:0,weekend:document.getElementById('polWeekend').checked?1:0};
+  try{if(id)await HR_API('/api/policies/'+id,'PATCH',b);else await HR_API('/api/policies','POST',b);pols=await HR_API('/api/policies');draw();close()}
+  catch(err){document.getElementById('polErr').textContent=err.message}};
+ pols=await HR_API('/api/policies');draw();
+})()}
+
+function hrLeaveForm(mode,ctx){
+ const q=id=>document.getElementById(id);
+ let files=null,policies=ctx.policies,employees=ctx.employees||[];
+ const typeSel=q('lvType'),empSel=q('lvEmployee');
+ const fillTypes=()=>{typeSel.innerHTML=policies.filter(p=>+p.active!==0).map(p=>`<option value="${HR_E(p.code)}">${HR_E(p.name)}${+p.days?(' — '+p.days+' يوم'):''}</option>`).join('')};
+ if(mode==='manager'&&empSel){empSel.innerHTML=employees.map(e=>`<option value="${HR_E(e.name)}">${HR_E(e.name)}${e.job?' — '+HR_E(e.job):''}</option>`).join('')}
+ const curPol=()=>policies.find(p=>p.code===typeSel.value)||{};
+ const refresh=async()=>{const p=curPol();q('lvDays').textContent=AR_D(HR_DAYS(q('lvFrom').value,q('lvTo').value,+p.weekend));
+  const emp=mode==='manager'?(empSel?empSel.value:''):ctx.me;
+  try{const b=await HR_API('/api/leave-balance?employee='+encodeURIComponent(emp));const it=(b.items||[]).find(x=>x.code===p.code);
+   q('lvBalance').textContent=it?(+p.days>0?('المتبقي من '+p.name+': '+AR_D(it.remaining)):('بدون رصيد — نسبة الأجر '+(p.pay_pct||''))):''}catch(_){q('lvBalance').textContent=''}};
+ fillTypes();
+ ['lvFrom','lvTo','lvType'].forEach(id=>{const el=q(id);if(el)el.onchange=refresh});
+ if(empSel)empSel.onchange=refresh;
+ q('lvFile').onchange=()=>{hrReadFile(q('lvFile'),f=>{files=f;q('lvFileName').textContent=f?f.name:'ارفع المستند (اختياري)'})};
+ q('lvClose').onclick=()=>q('leaveModal').classList.add('hidden');
+ q('lvCancel').onclick=()=>q('leaveModal').classList.add('hidden');
+ q('leaveForm').onsubmit=async e=>{e.preventDefault();const errEl=q('lvErr');errEl.textContent='';
+  const b={employee:mode==='manager'?(empSel?empSel.value:''):ctx.me,type:typeSel.value,from:q('lvFrom').value,to:q('lvTo').value,note:q('lvNote').value};
+  if(files){b.attachment=files.name;b.attachment_type=files.type;b.attachment_data=files.data}
+  try{await HR_API('/api/leaves','POST',b);q('leaveModal').classList.add('hidden');ctx.reload()}
+  catch(err){errEl.textContent=err.message}};
+ return {open:()=>{q('leaveForm').reset();files=null;q('lvFileName').textContent='ارفع المستند (اختياري)';q('lvErr').textContent='';
+  const t=new Date().toISOString().slice(0,10);q('lvFrom').value=t;q('lvTo').value=t;fillTypes();if([...typeSel.options].some(o=>o.value==='annual'))typeSel.value='annual';refresh();q('leaveModal').classList.remove('hidden')}};
+}
+
+if(location.pathname==='/leaves'){(async()=>{
+ let [leaves,policies,employees,me]=await Promise.all([HR_API('/api/leaves'),HR_API('/api/policies'),HR_API('/api/employees').catch(()=>[]),HR_API('/api/me')]);
+ let filter='all';
+ const body=document.getElementById('leaveBody');
+ const reload=async()=>{leaves=await HR_API('/api/leaves');draw()};
+ const draw=()=>{
+  const pend=leaves.filter(l=>l.status==='pending'),ap=leaves.filter(l=>l.status==='approved'),rj=leaves.filter(l=>l.status==='rejected');
+  document.getElementById('kPending').textContent=AR_Q(pend.length);
+  document.getElementById('kApproved').textContent=AR_Q(ap.filter(l=>String(l.decided_at||l.created||'').slice(0,7)===HR_MONTH()).length);
+  document.getElementById('kRejected').textContent=AR_Q(rj.length);
+  document.getElementById('lvPendingBadge').textContent=AR_Q(pend.length)+' بانتظار القرار';
+  setBadge('leaves',pend.length?String(pend.length):'');
+  const rows=leaves.filter(l=>filter==='all'||l.status===filter).sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
+  body.innerHTML=rows.length?rows.map(l=>`<tr class="border-t border-surface-container-high/40 hover:bg-surface-container-low/40">
+<td class="px-space-md py-3"><div class="flex items-center gap-2"><div class="w-9 h-9 rounded-full bg-surface-container text-primary flex items-center justify-center font-label-md">${HR_E(String(l.employee||'؟').charAt(0))}</div>
+<div class="flex flex-col"><span class="font-label-lg text-label-lg text-primary font-semibold">${HR_E(l.employee)}</span><span class="font-label-sm text-label-sm text-outline">${HR_E((employees.find(e=>e.name===l.employee)||{}).job||'')}</span></div></div></td>
+<td class="px-space-md py-3"><span class="font-label-md text-label-md text-on-surface">${HR_E(l.type_name||l.type)}</span></td>
+<td class="px-space-md py-3"><span class="font-label-sm text-label-sm text-on-surface-variant" dir="ltr">${HR_E(l.from)} ← ${HR_E(l.to)}</span></td>
+<td class="px-space-md py-3 text-center font-label-md text-label-md text-primary">${+l.days||0}</td>
+<td class="px-space-md py-3">${l.attachment?`<a class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center gap-1 w-fit" href="/api/leaves/${l.id}/attachment" target="_blank"><span class="material-symbols-outlined text-body-sm">attach_file</span>${HR_E(l.attachment)}</a>`:'<span class="text-outline font-label-sm">—</span>'}</td>
+<td class="px-space-md py-3">${HR_PILL(l.status)}</td>
+<td class="px-space-md py-3">${l.status==='pending'?`<div class="flex items-center gap-1">
+<button class="px-2.5 py-1.5 rounded-lg bg-secondary text-on-secondary font-label-sm text-label-sm flex items-center gap-1" data-ok="${l.id}"><span class="material-symbols-outlined text-body-sm">check</span>قبول</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-error-container text-on-error-container font-label-sm text-label-sm flex items-center gap-1" data-no="${l.id}"><span class="material-symbols-outlined text-body-sm">close</span>رفض</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" data-view="${l.id}" title="تفاصيل"><span class="material-symbols-outlined text-body-lg">visibility</span></button></div>`:`<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" data-view="${l.id}" title="تفاصيل"><span class="material-symbols-outlined text-body-lg">visibility</span></button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="px-space-md py-10 text-center text-outline font-body-md">لا توجد طلبات إجازة.</td></tr>';
+  body.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.view));
+  body.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>decide(+b.dataset.ok,'approved'));
+  body.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>decide(+b.dataset.no,'rejected'));
+ };
+ const decide=async(id,status,note)=>{try{await HR_API('/api/leaves/'+id,'PATCH',{status,decision_note:note||''});document.getElementById('leaveDetailModal').classList.add('hidden');reload()}catch(e){document.getElementById('dtErr').textContent=e.message;alert(e.message)}};
+ const openDetail=id=>{const l=leaves.find(x=>String(x.id)===String(id));if(!l)return;
+  document.getElementById('dtTitle').textContent='طلب إجازة — '+l.employee;
+  document.getElementById('dtSub').textContent=(l.type_name||l.type)+' • '+(+l.days||0)+' أيام • قُدّم '+(l.created||'');
+  document.getElementById('dtFrom').textContent=l.from||'—';document.getElementById('dtTo').textContent=l.to||'—';
+  document.getElementById('dtDays').textContent=(+l.days||0)+' أيام';document.getElementById('dtPct').textContent=l.pay_pct||'—';
+  document.getElementById('dtNote').textContent=l.note||'—';
+  document.getElementById('dtEmployee').textContent=l.employee||'—';
+  document.getElementById('dtJob').textContent=(employees.find(e=>e.name===l.employee)||{}).job||'';
+  document.getElementById('dtStatus').innerHTML=HR_PILL(l.status);
+  document.getElementById('dtDecisionNote').value=l.decision_note||'';
+  const ab=document.getElementById('dtAttBox');ab.style.display=l.attachment?'':'none';
+  if(l.attachment){document.getElementById('dtAttName').textContent=l.attachment;document.getElementById('dtAttLink').href='/api/leaves/'+l.id+'/attachment'}
+  document.getElementById('dtBalance').textContent='—';document.getElementById('dtBalanceNote').textContent='';
+  HR_API('/api/leave-balance?employee='+encodeURIComponent(l.employee)).then(b=>{const it=(b.items||[]).find(x=>x.code===l.type);
+   if(it){document.getElementById('dtBalance').textContent=it.remaining+' يوم';document.getElementById('dtBalanceNote').textContent=it.days>0?('من أصل '+it.days+' لهذا العام'):'إجازة بدون رصيد'}}).catch(()=>{});
+  const canDecide=l.status==='pending';
+  document.getElementById('dtActions').style.display=canDecide?'':'none';
+  document.getElementById('dtApprove').onclick=()=>decide(+l.id,'approved',document.getElementById('dtDecisionNote').value);
+  document.getElementById('dtReject').onclick=()=>decide(+l.id,'rejected',document.getElementById('dtDecisionNote').value);
+  document.getElementById('dtErr').textContent='';
+  document.getElementById('leaveDetailModal').classList.remove('hidden')};
+ document.getElementById('dtClose').onclick=()=>document.getElementById('leaveDetailModal').classList.add('hidden');
+ document.querySelectorAll('[data-lfilter]').forEach(b=>b.onclick=()=>{filter=b.dataset.lfilter;
+  document.querySelectorAll('[data-lfilter]').forEach(x=>{x.className='px-space-sm py-1.5 rounded-lg font-label-sm text-label-sm '+(x.dataset.lfilter===filter?'bg-surface-container text-on-surface':'text-on-surface-variant')});draw()});
+ const lf=hrLeaveForm('manager',{policies,employees,me:me.name,reload});
+ document.getElementById('addLeave').onclick=lf.open;
+ draw();
+})()}
+
+if(location.pathname==='/my-leaves'){(async()=>{
+ let [leaves,policies,bal,me]=await Promise.all([HR_API('/api/leaves'),HR_API('/api/policies'),HR_API('/api/leave-balance'),HR_API('/api/me')]);
+ const body=document.getElementById('myBody');
+ const reload=async()=>{leaves=await HR_API('/api/leaves');bal=await HR_API('/api/leave-balance');draw()};
+ const draw=()=>{
+  const yr=new Date().getUTCFullYear();
+  const annual=(bal.items||[]).find(x=>x.code==='annual')||{remaining:0,days:0};
+  const taken=leaves.filter(l=>l.status==='approved'&&String(l.from||'').slice(0,4)===String(yr)).reduce((s,l)=>s+(+l.days||0),0);
+  document.getElementById('bAnnual').textContent=AR_D(annual.remaining);
+  document.getElementById('bTaken').textContent=AR_D(taken);
+  document.getElementById('bPending').textContent=AR_Q(leaves.filter(l=>l.status==='pending').length);
+  document.getElementById('myCount').textContent=AR_Q(leaves.length);
+  setBadge('my-leaves',leaves.filter(l=>l.status==='pending').length?String(leaves.filter(l=>l.status==='pending').length):'');
+  const rows=[...leaves].sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
+  body.innerHTML=rows.length?rows.map(l=>`<tr class="border-t border-surface-container-high/40 hover:bg-surface-container-low/40">
+<td class="px-space-md py-3 font-label-lg text-label-lg text-primary font-semibold">${HR_E(l.type_name||l.type)}</td>
+<td class="px-space-md py-3 font-label-sm text-label-sm text-on-surface-variant" dir="ltr">${HR_E(l.from)} ← ${HR_E(l.to)}</td>
+<td class="px-space-md py-3 text-center font-label-md text-label-md text-primary">${+l.days||0}</td>
+<td class="px-space-md py-3">${HR_PILL(l.status)}</td>
+<td class="px-space-md py-3 font-label-sm text-label-sm text-on-surface-variant">${HR_E(l.decision_note||'—')}</td>
+<td class="px-space-md py-3">${l.status==='pending'?`<button class="px-2.5 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm" data-cancel="${l.id}">إلغاء الطلب</button>`:(l.attachment?`<a class="font-label-sm text-secondary" href="/api/leaves/${l.id}/attachment" target="_blank">المرفق</a>`:'')}</td></tr>`).join(''):'<tr><td colspan="6" class="px-space-md py-10 text-center text-outline font-body-md">لا توجد طلبات بعد — اضغط «طلب إجازة».</td></tr>';
+  body.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('إلغاء الطلب؟'))return;try{await HR_API('/api/leaves/'+b.dataset.cancel,'PATCH',{status:'cancelled'});reload()}catch(e){alert(e.message)}});
+ };
+ const fixed=document.getElementById('lvEmployeeFixed');
+ if(fixed)fixed.innerHTML='<span class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center text-[11px]">'+HR_E(String(me.name||'؟').charAt(0))+'</span>'+HR_E(me.name);
+ const lf=hrLeaveForm('employee',{policies,employees:[],me:me.name,reload});
+ document.getElementById('newLeave').onclick=lf.open;
+ draw();
+})()}
+
 // ---- shared helpers for designed pages
 const G=async e=>(await (await fetch('/api/'+e)).json());
 const EE=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -264,12 +443,30 @@ if(location.pathname==='/payroll-management'){(async()=>{
   if(await sendJ('/api/payments','POST',{worker:nm,ref:document.getElementById('modalWorkerCode').innerText,amount:amt,month,kind:'salary',source:'مسيرات الرواتب',created:TD})){await sendJ('/api/movements','POST',{text:'صرف راتب '+nm+' بمبلغ '+amt+' ر.س',source:'مسيرات الرواتب',created:TD});location.reload()}},true)})()}
 
 (async()=>{try{const me=await currentAccount;if(!me)return;
- const PM={'website-hub':1,'performance':7,'dashboard':0,'clients':1,'complaints-disputes':1,'recruitment-dashboard':2,'recruitment-workflow':2,'recruitment-import-export':2,'recruitment-reports':7,'rental-dashboard':3,'rental-contracts':3,'payroll-management':3,'payroll-packages':3,'rental-reports':7,'rental-workers':4,'accommodation-dashboard':5,'housing-workers':5,'worker-lifecycle':5,'hr-management':6,'users-permissions':8};
+ const PM={'website-hub':1,'performance':7,'hr-policies':6,'leaves':6,'my-leaves':6,'dashboard':0,'clients':1,'complaints-disputes':1,'recruitment-dashboard':2,'recruitment-workflow':2,'recruitment-import-export':2,'recruitment-reports':7,'rental-dashboard':3,'rental-contracts':3,'payroll-management':3,'payroll-packages':3,'rental-reports':7,'rental-workers':4,'accommodation-dashboard':5,'housing-workers':5,'worker-lifecycle':5,'hr-management':6,'users-permissions':8};
  {const hr=document.querySelector('#sidebar a[data-path="hr-management"]');const ACT=(document.querySelector('#sidebar a[aria-current="page"]')||{}).className;if(hr&&!document.querySelector('#sidebar a[data-path="performance"]')){const c=hr.cloneNode(true);if(location.pathname!=='/performance'){const ot0=document.querySelector('#sidebar a[data-path="users-permissions"]');if(ot0)c.className=ot0.className}c.dataset.path='performance';c.href='/performance';c.querySelector('span:not(.material-symbols-outlined)').textContent='أداء الموظفين';const ic=c.querySelector('.material-symbols-outlined');if(ic)ic.textContent='leaderboard';hr.after(c);if(location.pathname==='/performance'||location.pathname==='/client-file'){const ot=document.querySelector('#sidebar a[data-path="users-permissions"]');if(ot)hr.className=ot.className;if(location.pathname==='/performance'){c.className=ACT;c.setAttribute('aria-current','page')}else{const cl=document.querySelector('#sidebar a[data-path="clients"]');if(cl)cl.className=ACT}}}}
+ {const sb=document.querySelector('#sidebar nav'),tpl=sb&&sb.querySelector('a[data-path]');
+  if(sb&&tpl&&!sb.querySelector('a[data-path="leaves"],a[data-path="my-leaves"],a[data-path="hr-policies"]')){
+   const mk=(path,icon,label)=>{const a=tpl.cloneNode(true);a.dataset.path=path;a.href='/'+path;a.removeAttribute('aria-current');a.className=tpl.className;
+    const lb=a.querySelector('span:not(.material-symbols-outlined)');if(lb)lb.textContent=label;const ic=a.querySelector('.material-symbols-outlined');if(ic)ic.textContent=icon;
+    a.querySelectorAll('span.rounded-full').forEach(x=>x.remove());return a};
+   const grp=document.createElement('div');grp.className='flex flex-col gap-space-xs';
+   const cap=document.createElement('span');cap.className='px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider';cap.textContent='الموارد البشرية';
+   grp.appendChild(cap);grp.appendChild(mk('hr-policies','policy','سياسات الإجازات'));grp.appendChild(mk('leaves','event_available','الإجازات'));grp.appendChild(mk('my-leaves','event_available','إجازاتي'));
+   sb.insertBefore(grp,sb.firstChild);
+  }}
+ document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{if(!a.getAttribute('href')||a.getAttribute('href')==='#')a.href='/'+a.dataset.path});
+ {const hrSide=['المدير','موارد بشرية'].includes(me.role),empSide=me.role==='موظف';
+  if(hrSide){fetch('/api/policies').then(r=>r.json()).then(a=>setBadge('hr-policies',String(a.length))).catch(()=>{});
+   fetch('/api/leaves').then(r=>r.json()).then(a=>{const p=a.filter(l=>l.status==='pending').length;setBadge('leaves',p?String(p):'')}).catch(()=>{})}
+  else if(empSide){fetch('/api/leaves').then(r=>r.json()).then(a=>{const p=a.filter(l=>l.status==='pending').length;setBadge('my-leaves',p?String(p):'')}).catch(()=>{})}}
  document.querySelectorAll('#sidebar a[data-path="cv-database"]').forEach(a=>a.style.display='none');
  document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{const m=PM[a.dataset.path];
   if(me.pages){if(a.dataset.path&&a.dataset.path!=='dashboard'&&!me.pages.includes(a.dataset.path))a.style.display='none'}
   else if(m!==undefined&&!me.perm[m])a.style.display='none'});
+ if(me.role==='موظف'){document.querySelectorAll('#sidebar a[data-path]').forEach(a=>{if(a.dataset.path!=='my-leaves')a.style.display='none'})}
+ document.querySelectorAll('#sidebar a[data-path="hr-policies"],#sidebar a[data-path="leaves"]').forEach(a=>{a.style.display=(me.role==='المدير'||me.role==='موارد بشرية')?'':'none'});
+ document.querySelectorAll('#sidebar a[data-path="my-leaves"]').forEach(a=>{a.style.display=(me.role==='موظف')?'':'none'});
  document.querySelectorAll('#sidebar nav > div').forEach(g=>{const links=[...g.querySelectorAll('a')].filter(a=>a.style.display!=='none');if(!links.length)g.style.display='none'});
  const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const jx=(u,m='GET',b)=>fetch(u,{method:m,headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined}).then(r=>r.json());
@@ -468,6 +665,8 @@ function bind(list){
  const fm=$('#form');if(fm)fm.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(fm));
   if(P.entity==='clients'){try{const me0=await api('/api/me');if(me0&&me0.name){d.assignee=me0.name;if(!d.source)d.source='موظف'}}catch(_){}}
   if(P.slug==='users-permissions')d.pages=[...fm.querySelectorAll('[name=pg]:checked')].map(x=>x.value);
+  const staffAcc=(P.slug==='hr-management'&&d.login)?{login:String(d.login).trim(),password:String(d.password||'').trim()}:null;
+  if(staffAcc){delete d.login;delete d.password}
   for(const k in P.defaults){let v=P.defaults[k];if(v==='AUTO:today')v=TODAY;else if(typeof v==='string'&&v.startsWith('AUTO:'))v=v.slice(5)+(Date.now()%100000);if(d[k]==null)d[k]=v}
   ['age','salary','price','cost','days'].forEach(k=>{if(d[k]!=null&&d[k]!=='')d[k]=+d[k]});d.created=TODAY;
   for(const k of (P.dupe||[])){if(rows.some(r=>r[k]&&r[k]===d[k])){$('#err').textContent='سجل مكرر: '+k+' موجود مسبقاً';return}}
@@ -480,6 +679,7 @@ function bind(list){
    else{d.avail='rent'}
   }
   const createdRec=await api('/api/'+P.entity,'POST',d);
+  if(staffAcc&&staffAcc.login){const sa=await api('/api/staff-account','POST',{name:d.name,login:staffAcc.login,password:staffAcc.password});if(sa&&sa.error)alert('أُنشئ الموظف، لكن حساب الدخول لم يُنشأ: '+sa.error)}
   if(P.slug==='rental-workers'&&d.service!=='استقدام'){
    try{
     if(createdRec&&createdRec.id)await api('/api/workers/'+createdRec.id,'PATCH',{status:'housed'});
@@ -589,7 +789,7 @@ async function wfView(){
 }
 
 // ===== صلاحيات الموظفين (صفحات) =====
-const PAGES_LIST=[['dashboard','لوحة التحكم الرئيسية'],['clients','العملاء'],['website-hub','نظرة عامة الموقع'],['complaints-disputes','الشكاوى والبلاغات'],['recruitment-dashboard','متابعة الاستقدام'],['recruitment-workflow','عقود ومراحل الطلب'],['recruitment-import-export','الاستيراد والتصدير'],['recruitment-reports','تقارير الاستقدام'],['rental-dashboard','مؤشرات التأجير'],['rental-contracts','عقود التأجير'],['payroll-management','مسيرات الرواتب'],['payroll-packages','باقات التأجير'],['rental-reports','تقارير التأجير'],['rental-workers','إدارة العاملات'],['accommodation-dashboard','لوحة تحكم السكن'],['housing-workers','النزيلات في السكن'],['worker-lifecycle','سجل الحركات والدورة'],['hr-management','الموظفون والصلاحيات'],['performance','أداء الموظفين'],['users-permissions','المستخدمون والصلاحيات']];
+const PAGES_LIST=[['my-leaves','إجازاتي'],['leaves','الإجازات'],['hr-policies','سياسات الإجازات'],['dashboard','لوحة التحكم الرئيسية'],['clients','العملاء'],['website-hub','نظرة عامة الموقع'],['complaints-disputes','الشكاوى والبلاغات'],['recruitment-dashboard','متابعة الاستقدام'],['recruitment-workflow','عقود ومراحل الطلب'],['recruitment-import-export','الاستيراد والتصدير'],['recruitment-reports','تقارير الاستقدام'],['rental-dashboard','مؤشرات التأجير'],['rental-contracts','عقود التأجير'],['payroll-management','مسيرات الرواتب'],['payroll-packages','باقات التأجير'],['rental-reports','تقارير التأجير'],['rental-workers','إدارة العاملات'],['accommodation-dashboard','لوحة تحكم السكن'],['housing-workers','النزيلات في السكن'],['worker-lifecycle','سجل الحركات والدورة'],['hr-management','الموظفون والصلاحيات'],['performance','أداء الموظفين'],['users-permissions','المستخدمون والصلاحيات']];
 const pgChecks=(sel=[])=>`<div class="flex flex-col gap-1"><div class="text-label-md text-on-surface-variant mb-1">الصفحات التي تظهر له (لوحة التحكم تظهر دائماً):</div><div class="grid grid-cols-2 gap-1 max-h-52 overflow-y-auto p-2 rounded-lg bg-surface-container-low">${PAGES_LIST.filter(([k])=>k!=='dashboard').map(([k,l])=>`<label class="flex items-center gap-1.5 text-label-md cursor-pointer"><input type="checkbox" name="pg" value="${k}" ${sel.includes(k)?'checked':''} class="w-3.5 h-3.5"> ${l}</label>`).join('')}</div></div>`;
 function usersExtra(list){
  const fm=$('#form');
