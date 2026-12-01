@@ -297,6 +297,7 @@ function hrLeaveForm(mode,ctx){
  if(mode==='manager'&&empSel){empSel.innerHTML=employees.map(e=>`<option value="${HR_E(e.name)}">${HR_E(e.name)}${e.job?' — '+HR_E(e.job):''}</option>`).join('')}
  const curPol=()=>policies.find(p=>p.code===typeSel.value)||{};
  const refresh=async()=>{const p=curPol();q('lvDays').textContent=AR_D(HR_DAYS(q('lvFrom').value,q('lvTo').value,+p.weekend));
+  const fn=q('lvFileName');if(fn&&!files)fn.textContent=+p.doc_required===1?'المستند إلزامي لهذه السياسة':'ارفع المستند (اختياري)';
   const emp=mode==='manager'?(empSel?empSel.value:''):ctx.me;
   try{const b=await HR_API('/api/leave-balance?employee='+encodeURIComponent(emp));const it=(b.items||[]).find(x=>x.code===p.code);
    q('lvBalance').textContent=it?(+p.days>0?('المتبقي من '+p.name+': '+AR_D(it.remaining)):('بدون رصيد — نسبة الأجر '+(p.pay_pct||''))):''}catch(_){q('lvBalance').textContent=''}};
@@ -308,6 +309,7 @@ function hrLeaveForm(mode,ctx){
  q('lvCancel').onclick=()=>q('leaveModal').classList.add('hidden');
  q('leaveForm').onsubmit=async e=>{e.preventDefault();const errEl=q('lvErr');errEl.textContent='';
   const b={employee:mode==='manager'?(empSel?empSel.value:''):ctx.me,type:typeSel.value,from:q('lvFrom').value,to:q('lvTo').value,note:q('lvNote').value};
+  if(+curPol().doc_required===1&&!files){errEl.textContent='«'+(curPol().name||'هذه السياسة')+'» تتطلب رفع مستند قبل إرسال الطلب';return}
   if(files){b.attachment=files.name;b.attachment_type=files.type;b.attachment_data=files.data}
   try{await HR_API('/api/leaves','POST',b);q('leaveModal').classList.add('hidden');ctx.reload()}
   catch(err){errEl.textContent=err.message}};
@@ -436,7 +438,7 @@ if(location.pathname==='/payroll-management'){(async()=>{
  const fixCard=(c,w)=>{
   const arr=fmtD(w.arrival||w.contract_start||w.created);
   const months=arr?Math.max(0,Math.floor((Date.now()-new Date(arr+'T00:00:00Z').getTime())/2629800000)):0;
-  const dueRaw=+String(w.contract_start||w.arrival||w.created||'').slice(8,10);
+  const dueRaw=+String(w.salary_start||w.contract_start||w.arrival||w.created||'').slice(8,10);
   const dueDay=(dueRaw>=1&&dueRaw<=28)?dueRaw:1;
   const iban=String(w.iban||'').replace(/\s+/g,'');
   const ibanShow=iban?iban.replace(/(.{4})/g,'$1 ').trim():'غير مسجل';
@@ -459,7 +461,7 @@ if(location.pathname==='/payroll-management'){(async()=>{
   const nmq=String(w.name||'').replace(/'/g,'');
   c.querySelectorAll('button[onclick^="openPaymentModal"]').forEach(b=>b.setAttribute('onclick',"openPaymentModal('"+nmq+"','"+String(w.ref||'')+"','"+Number(w.salary||0).toLocaleString('en-US')+"','"+ibanShow+"','"+String(w.bank||'').replace(/'/g,'')+"')"));
   return c};
- const act=ws.filter(w=>w.status==='rented'||(w.status==='housed'&&rentName.has(w.name)));
+ const act=ws.filter(w=>w.salary_start||w.status==='rented'||(w.status==='housed'&&rentName.has(w.name)));
  act.sort((a,b)=>(ps.some(p=>p.worker===a.name&&p.month===month)?1:0)-(ps.some(p=>p.worker===b.name&&p.month===month)?1:0));
  act.forEach((w,i)=>{const mine=ps.filter(p=>p.worker===w.name).sort((a,b)=>a.created<b.created?1:-1);const paid=mine.some(p=>p.month===month);const sal=Number(w.salary||0).toLocaleString('en-US');
   let h=tpl.outerHTML.split('سيتي نوراييني (Siti Nuraini)').join(EE(w.name)).split('سيتي نوراييني').join(EE(w.name)).split('W-8841').join(EE(w.ref)).split('إندونيسيا').join(EE(w.nationality||'')).split('في السكن الداخلي (متاحة)').join(w.status==='rented'?'مؤجرة حالياً':w.status==='housed'?'في السكن الداخلي':'متاحة').replace(/متأخر بـ \d+ أيام/,paid?'تم صرف راتب هذا الشهر':'لم يُصرف راتب هذا الشهر').split('hist-1').join('hist-'+(i+1)).split('>1,000 <').join('>'+sal+' <').split("'1,000'").join("'"+sal+"'");
@@ -557,7 +559,7 @@ if(location.pathname==='/payroll-management'){setTimeout(async()=>{
  const sum=a=>a.reduce((x,w)=>x+(+w.salary||0),0);const paidW=act.filter(w=>paidSet.has(w.name)),unp=act.filter(w=>!paidSet.has(w.name));
  const f=n=>Number(n).toLocaleString('en-US');
  setT('85,000',f(sum(act)));setT('85 عاملة',act.length+' عاملة');setT('54,000',f(sum(paidW)));setT('63.5% منجز',(act.length?Math.round(paidW.length/act.length*100):0)+'% منجز');
- const dueOf=w=>{const d=+String(w.contract_start||w.arrival||w.created||'').slice(8,10);return (d>=1&&d<=28)?d:1};
+ const dueOf=w=>{const d=+String(w.salary_start||w.contract_start||w.arrival||w.created||'').slice(8,10);return (d>=1&&d<=28)?d:1};
  const late=unp.filter(w=>day>dueOf(w));setT('12,000',f(sum(late)));setT('12 حالة حرجة',late.length+' حالة حرجة');setT('19,000',f(0));setT('19 عاملة','0 عاملة');
  const dueToday=unp.filter(w=>day===dueOf(w));
  const cnt={'الكل':act.length,'غير محولة':unp.length,'مستحقة اليوم':dueToday.length,'متأخرة':late.length,'تم التحويل':paidW.length,'موقوفة / نزاع':ws.filter(w=>w.status==='transit').length};
@@ -611,7 +613,8 @@ function cell(r,c){const v=r[c.key];
  return (P.slug==='clients'&&c.key==='name')?`<a class="text-secondary font-semibold underline" href="/client-file?id=${r.id}">${esc(v)}</a>`:esc(v)}
 const filtered=()=>rows.filter(r=>{if(kfilter&&!match(r,kfilter))return false;if(svcflt&&String(r.service||'').trim()!==svcflt)return false;if(status!=='all'&&r[P.statusKey]!=status)return false;if(q&&!JSON.stringify(Object.values(r)).includes(q))return false;if(P.period){const d=r.created||'';if(from&&d<from)return false;if(to&&d>to)return false}
  if(P.slug==='clients'&&cmaps&&ctag!=='all'){const n=r.name;if(ctag==='rec'&&!cmaps.rec.has(n))return false;if(ctag==='rent'&&!cmaps.rent.has(n))return false;if(ctag==='cmp'&&!cmaps.cmp.has(n))return false;if(ctag==='none'&&(cmaps.rec.has(n)||cmaps.rent.has(n)))return false}return true});
-function fld([k,l,t]){const opt=t.endsWith('?');if(opt)t=t.slice(0,-1);if(t.startsWith('select:')){const o=t.slice(7).split(',');const mp=(P.maps&&P.maps[k])||{};return `<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">${l}<select name="${k}" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface">${o.map(x=>`<option value="${x}">${mp[x]?mp[x][0]:x}</option>`).join('')}</select></label>`}
+function fld([k,l,t]){if(P.slug==='complaints-disputes'&&k==='client')return `<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">العميل (إلزامي — من العملاء المسجلين)<select name="client" id="cmpClientSel" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"><option value="">— اختاري العميل —</option><option value="__new__">+ عميل جديد</option></select></label><div id="cmpNewBox" class="hidden flex flex-col gap-space-sm rounded-lg border border-outline-variant/40 p-space-sm"><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">اسم العميل الجديد<input name="new_client_name" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">جوال العميل الجديد<input name="new_client_phone" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label></div>`;
+const opt=t.endsWith('?');if(opt)t=t.slice(0,-1);if(t.startsWith('select:')){const o=t.slice(7).split(',');const mp=(P.maps&&P.maps[k])||{};return `<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">${l}<select name="${k}" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface">${o.map(x=>`<option value="${x}">${mp[x]?mp[x][0]:x}</option>`).join('')}</select></label>`}
  return `<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">${l}<input name="${k}" type="${t}" ${opt?'':'required'} class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label>`}
 function workerForm(){
  const B='px-space-md py-3 rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all shadow-sm';
@@ -700,7 +703,9 @@ function bind(list){
  const ex=$('#btnExport');if(ex)ex.onclick=()=>{location.href='/api/'+P.entity+'/export.csv?cols='+encodeURIComponent(P.columns.map(c=>c.key+':'+c.label).join(','))+'&ids='+list.map(r=>r.id).join(',')};
  const ad=$('#btnAdd');if(ad){ad.onclick=()=>$('#modal').classList.remove('hidden');if(new URLSearchParams(location.search).get('add')==='1')ad.click()}
  const cn=$('#cancel');if(cn)cn.onclick=()=>$('#modal').classList.add('hidden');
+ if(P.slug==='complaints-disputes'){const sel=$('#cmpClientSel');if(sel){api('/api/clients').then(cs=>{cs.forEach(c=>{const o=document.createElement('option');o.value=c.name;o.textContent=c.name+(c.phone?(' — '+c.phone):'');sel.appendChild(o)})}).catch(()=>{});sel.onchange=()=>{const nb=$('#cmpNewBox');if(nb)nb.classList.toggle('hidden',sel.value!=='__new__')}}}
  const fm=$('#form');if(fm)fm.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(fm));
+  if(P.slug==='complaints-disputes'){if(d.client==='__new__')d.client='';if(!String(d.client||'').trim()&&!String(d.new_client_name||'').trim()){$('#err').textContent='اختاري عميلاً مسجلاً أو اكتبي اسم عميل جديد';return}}
   if(P.entity==='clients'){try{const me0=await api('/api/me');if(me0&&me0.name){d.assignee=me0.name;if(!d.source)d.source='موظف'}}catch(_){}}
   if(P.slug==='users-permissions')d.pages=[...fm.querySelectorAll('[name=pg]:checked')].map(x=>x.value);
   const staffAcc=(P.slug==='hr-management'&&d.login)?{login:String(d.login).trim(),password:String(d.password||'').trim()}:null;
@@ -717,6 +722,7 @@ function bind(list){
    else{d.avail='rent'}
   }
   const createdRec=await api('/api/'+P.entity,'POST',d);
+  if(createdRec&&createdRec.error){const er=$('#err');if(er)er.textContent=createdRec.error;return}
   if(staffAcc&&staffAcc.login){const sa=await api('/api/staff-account','POST',{name:d.name,login:staffAcc.login,password:staffAcc.password});if(sa&&sa.error)alert('أُنشئ الموظف، لكن حساب الدخول لم يُنشأ: '+sa.error)}
   if(P.slug==='rental-workers'&&d.service!=='استقدام'){
    try{
@@ -1035,7 +1041,7 @@ if(location.pathname==='/housing-workers'){(function(){
   box.addEventListener('click',()=>{
    let md=document.getElementById('brandModal');
    if(!md){md=document.createElement('div');md.id='brandModal';md.className='fixed inset-0 bg-black/40 z-[80] flex items-center justify-center p-4';
-    md.innerHTML='<div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-md p-space-lg flex flex-col gap-space-md"><h2 class="font-headline-sm text-headline-sm text-primary">هوية الشركة</h2><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">اسم الشركة<input id="brName" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="الحصان"></label><div class="text-label-md text-on-surface-variant">ألوان الهوية (٣ اختيارات جاهزة — اللوجو لا يتأثر):</div><div id="brThemes" class="grid grid-cols-3 gap-2"></div><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">اللوجو (يظهر في النظام والموقع)<input id="brLogo" type="file" accept="image/*" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label><div id="brMsg" class="text-label-md text-error"></div><div class="flex gap-space-sm justify-end"><button type="button" id="brCancel" class="px-space-md py-2 rounded-lg bg-surface-container">إلغاء</button><button id="brSave" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">حفظ وتحديث فوري</button></div></div>';
+    md.innerHTML='<div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-md p-space-lg flex flex-col gap-space-md"><h2 class="font-headline-sm text-headline-sm text-primary">هوية الشركة</h2><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">اسم الشركة<input id="brName" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="الحصان"></label><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">البريد الرسمي (يظهر في الموقع)<input id="brEmail" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="info@example.com"></label><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">رقم الهاتف كما يظهر للعملاء<input id="brPhone" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="+966 ..."></label><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">واتساب خدمة العملاء (أرقام فقط بالمفتاح الدولي)<input id="brWhatsapp" dir="ltr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="9665xxxxxxxx"></label><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">العنوان (يظهر في الموقع)<input id="brAddr" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface" placeholder="المدينة، المملكة العربية السعودية"></label><div class="text-label-md text-on-surface-variant">ألوان الهوية (٣ اختيارات جاهزة — اللوجو لا يتأثر):</div><div id="brThemes" class="grid grid-cols-3 gap-2"></div><label class="flex flex-col gap-1 text-label-md text-on-surface-variant">اللوجو (يظهر في النظام والموقع)<input id="brLogo" type="file" accept="image/*" class="px-3 py-2 bg-surface-container-low rounded-lg text-on-surface"></label><div id="brMsg" class="text-label-md text-error"></div><div class="flex gap-space-sm justify-end"><button type="button" id="brCancel" class="px-space-md py-2 rounded-lg bg-surface-container">إلغاء</button><button id="brSave" class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary">حفظ وتحديث فوري</button></div></div>';
     document.body.appendChild(md);
     const tw=$q('#brThemes',md);
     tw.innerHTML=THEMES.map(([k,l,c1,c2])=>`<button type="button" data-th="${k}" class="brTh h-14 rounded-lg border-2 border-transparent flex items-end p-2" style="background:linear-gradient(135deg,${c1},${c2})"><span class="text-white text-label-sm font-bold" style="text-shadow:0 1px 2px rgba(0,0,0,.4)">${l}</span></button>`).join('');
@@ -1047,15 +1053,22 @@ if(location.pathname==='/housing-workers'){(function(){
     $q('#brLogo',md).onchange=e=>{const f=e.target.files[0];if(f&&f.size>500000){$q('#brMsg').textContent='حجم الصورة كبير — الحد 500KB';e.target.value=''}};
     $q('#brSave',md).onclick=async()=>{
      const th=THEMES.find(x=>x[0]===sel)||THEMES[0];
-     const out={brand_name:$q('#brName',md).value.trim(),brand_theme:th[0],brand_primary:th[2],brand_primary2:th[3],brand_accent:''};
+     const out={brand_name:$q('#brName',md).value.trim(),brand_theme:th[0],brand_primary:th[2],brand_primary2:th[3],brand_accent:'',brand_email:$q('#brEmail',md).value.trim(),brand_phone:$q('#brPhone',md).value.trim(),brand_whatsapp:$q('#brWhatsapp',md).value.replace(/\D/g,''),brand_address:$q('#brAddr',md).value.trim()};
      const f=$q('#brLogo',md).files[0];
      if(f)out.brand_logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
      try{BR=await apiB('/api/settings','PUT',out);applyBrand();md.classList.add('hidden')}catch(e2){$q('#brMsg').textContent='التعديل متاح للمدير فقط'}
     }}
    $q('#brName',md).value=BR.brand_name||'';
+   $q('#brEmail',md).value=BR.brand_email||'';$q('#brPhone',md).value=BR.brand_phone||'';$q('#brWhatsapp',md).value=BR.brand_whatsapp||'';$q('#brAddr',md).value=BR.brand_address||'';
    md.classList.remove('hidden')});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+
+// ===== تنبيه كلمة المرور المؤقتة: يظهر لأي حساب عليه must_change حتى يغيّرها =====
+(function(){
+ const show=me=>{if(!me||!me.must_change||document.getElementById('pwMustChange'))return;const b=document.createElement('div');b.id='pwMustChange';b.style.cssText='position:fixed;bottom:16px;inset-inline:16px;z-index:90;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;border-radius:12px;background:#7a2e2e;color:#fff;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25)';const s=document.createElement('span');s.textContent='كلمة المرور الحالية مؤقتة — غيّريها الآن من صفحة بروفايلي.';const a=document.createElement('a');a.href='/profile';a.textContent='تغيير كلمة المرور';a.style.cssText='background:#fff;color:#7a2e2e;padding:6px 14px;border-radius:8px;text-decoration:none;font-weight:700';b.append(s,a);document.body.appendChild(b)};
+ fetch('/api/me').then(r=>r.ok?r.json():null).then(show).catch(()=>{});
 })();
 
 // ===== لوحة التحكم: وصول العاملات خلال يومين + تذكير واتساب =====
@@ -1376,7 +1389,7 @@ if(location.pathname==='/my-file'){(async()=>{
   g('pPct').textContent=p+'%';g('pRing').setAttribute('stroke-dashoffset',String(97.4*(1-p/100)));
   const ph=e.photo||(me.user&&me.user.photo)||'';
   g('pAvatar').innerHTML=ph?`<img src="${HR_E(ph)}" class="w-full h-full object-cover" alt="">`:HR_E(String(e.name||'؟').charAt(0));
-  g('pBannerTx').textContent=allow?'الموارد البشرية سمحت لك باستكمال ملفك: عدّل بياناتك وارفع مستنداتك الناقصة.':'ملفك للعرض فقط — التعديل من الموارد البشرية. يمكنك دائماً تغيير صورتك وكلمة المرور.';
+  g('pBannerTx').textContent=allow?'الموارد البشرية سمحت لك باستكمال ملفك: عدّل بياناتك وارفع مستنداتك الناقصة.':'بياناتك تُعدَّل من الموارد البشرية، ويمكنك دائماً رفع مستنداتك وتغيير صورتك وكلمة المرور.';
   g('pFields').innerHTML=EF_FIELDS.map(f=>{const k=f[0],lock=!allow||EF_EDIT.indexOf(k)<0;
    return `<label class="flex flex-col gap-1 ${lock?'opacity-80':''}"><span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">${f[1]}${lock?'<span class="material-symbols-outlined text-body-sm text-outline">lock</span>':''}</span>
 <input data-f="${k}" type="${f[2]}" value="${HR_E(e[k]==null?'':e[k])}" ${lock?'disabled':''} ${f[2]==='date'?'dir="ltr"':''} class="w-full px-3 py-2 bg-surface-container-low rounded-lg text-body-sm text-on-surface border border-outline-variant/30 disabled:bg-surface-container disabled:text-outline"></label>`}).join('');
@@ -1387,7 +1400,7 @@ if(location.pathname==='/my-file'){(async()=>{
 <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-lg ${d?'text-secondary':'text-on-tertiary-fixed-variant'}">${d?'description':'note_add'}</span>
 <div class="flex flex-col"><span class="font-label-md text-label-md text-primary">${x[1]}</span><span class="font-label-sm text-label-sm text-outline">${d?HR_E((d.filename||'')+(d.at?(' • '+d.at):'')):'لم يُرفع بعد'}</span></div></div>
 <div class="flex items-center gap-1">${d?`<a href="/api/emp-doc/${d.id}/file" target="_blank" class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant"><span class="material-symbols-outlined text-body-lg">visibility</span></a>`:''}
-${allow?`<button type="button" data-up="${x[0]}" class="px-2 py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm">${d?'استبدال':'رفع'}</button>`:''}</div></div>`}).join('');
+${`<button type="button" data-up="${x[0]}" class="px-2 py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm">${d?'استبدال':'رفع'}</button>`}</div></div>`}).join('');
   g('pDocs').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{upKind=b.dataset.up;g('pDocFile').value='';g('pDocFile').click()});
  };
  const reload=async()=>{me=await HR_API('/api/my-file');docs=me.docs||[];allow=!!me.allow_self;draw()};
