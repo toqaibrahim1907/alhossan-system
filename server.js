@@ -195,6 +195,8 @@ async function rules(e,id,before,b,isNew,sess){
   if(!isNew&&b.status==='ended'&&before.status!=='ended'){const w=await findW(before.worker);if(w)await toHousing(w,'عائدة من عميل','من عقد الإيجار')}}
  if(e==='orders'){
   const after={...before,...b};
+  if(isNew&&b.no){const all=await list('orders',0);if(all.some(x=>x.no===b.no)){let mx=5000;for(const x of all){const m=/^R-(\d+)$/.exec(x.no||'');if(m)mx=Math.max(mx,+m[1])}b.no='R-'+(mx+1)}}
+  if(!isNew&&b.stage&&b.stage!==before.stage&&STAGES.indexOf(b.stage)>STAGES.indexOf('select')&&!String(after.worker||'').trim())throw new Error('اختاري العاملة أولاً قبل نقل الطلب للمرحلة التالية');
   if(!isNew&&b.stage&&b.stage!==before.stage){
    if(STAGES.indexOf(b.stage)<STAGES.indexOf(before.stage)&&!b.force)throw new Error('لا يمكن الرجوع لمرحلة سابقة');
    if(b.stage==='arrival'&&!before.arrived_at)b.arrived_at=today();
