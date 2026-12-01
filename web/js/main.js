@@ -1,7 +1,7 @@
 const ADMIN_STORAGE_KEY = 'rakaez-admin-prototype-v1';
 const backend = window.RakaezBackend;
-let companyName = 'الركائز البشرية';
-const replaceLegacyBrand = text => typeof text === 'string' ? text.replace(/الركائز البشرية|الركائز(?= في كل خطوة)/g, () => companyName) : text;
+let companyName = 'الحصان';
+const replaceLegacyBrand = text => typeof text === 'string' ? text.replace(/الركائز البشرية|الحصان|الركائز(?= في كل خطوة)/g, () => companyName) : text;
 
 function readAdminData() { try { return JSON.parse(localStorage.getItem(ADMIN_STORAGE_KEY) || '{}') } catch { return {} } }
 const SITE_THEMES = ['sky-light', 'sky-dark', 'cyan-light', 'cyan-dark', 'ocean-light', 'teal-light', 'indigo-light', 'blue-gold-light'];
@@ -184,4 +184,11 @@ fetch('/api/public/brand',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b
  }
  if(b.primary){const dk=h=>{const n=parseInt(h.slice(1),16);const f=x=>Math.round(x*0.8);return '#'+((f(n>>16&255)<<16)|(f(n>>8&255)<<8)|f(n&255)).toString(16).padStart(6,'0')};document.documentElement.style.setProperty('--blue',b.primary);document.documentElement.style.setProperty('--blue-dark',b.primary2||dk(b.primary));if(b.primary2){const st=document.createElement('style');st.textContent='.btn-primary,.lockup-icon,.promise-logo,.footer-mark{background:linear-gradient(135deg,'+b.primary+','+b.primary2+')!important}';document.head.appendChild(st)}}
  if(b.accent)document.documentElement.style.setProperty('--champagne',b.accent)
+ // بيانات التواصل الرسمية: تُملأ من إعدادات النظام وتُخفى إن لم تُسجَّل
+ const fill=(sel,val)=>{document.querySelectorAll(sel).forEach(el=>{if(val&&String(val).trim()){el.hidden=false}else{el.hidden=true}})};
+ document.querySelectorAll('[data-brand-email]').forEach(el=>{if(b.email&&b.email.trim()){el.textContent=b.email.trim();if(el.tagName==='A')el.href='mailto:'+b.email.trim();el.hidden=false}else el.hidden=true});
+ document.querySelectorAll('[data-brand-phone]').forEach(el=>{if(b.phone&&b.phone.trim()){el.textContent=b.phone.trim();el.hidden=false}else el.hidden=true});
+ document.querySelectorAll('[data-brand-address]').forEach(el=>{if(b.address&&b.address.trim()){el.textContent=b.address.trim();el.hidden=false}else el.hidden=true});
+ document.querySelectorAll('[data-brand-wa-link]').forEach(el=>{if(b.whatsapp&&String(b.whatsapp).replace(/\D/g,'')){el.href='https://wa.me/'+String(b.whatsapp).replace(/\D/g,'');el.hidden=false}else el.hidden=true});
+ fill('[data-brand-block]',(b.email||b.phone||b.whatsapp||b.address)?'1':'')
 }).catch(() => {}).finally(loadPublishedContent);
