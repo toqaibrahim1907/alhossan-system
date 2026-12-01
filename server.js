@@ -196,7 +196,7 @@ async function rules(e,id,before,b,isNew,sess){
  if(e==='orders'){
   const after={...before,...b};
   if(isNew&&b.no){const all=await list('orders',0);if(all.some(x=>x.no===b.no)){let mx=5000;for(const x of all){const m=/^R-(\d+)$/.exec(x.no||'');if(m)mx=Math.max(mx,+m[1])}b.no='R-'+(mx+1)}}
-  if(!isNew&&b.stage&&b.stage!==before.stage&&STAGES.indexOf(b.stage)>STAGES.indexOf('select')&&!String(after.worker||'').trim())throw new Error('اختاري العاملة أولاً قبل نقل الطلب للمرحلة التالية');
+  if(!isNew&&b.stage&&b.stage!==before.stage&&STAGES.indexOf(b.stage)>STAGES.indexOf('select')&&!String(after.worker||'').trim())throw new Error('يرجى اختيار العاملة أولاً قبل نقل الطلب للمرحلة التالية');
   if(!isNew&&b.stage&&b.stage!==before.stage){
    if(STAGES.indexOf(b.stage)<STAGES.indexOf(before.stage)&&!b.force)throw new Error('لا يمكن الرجوع لمرحلة سابقة');
    if(b.stage==='arrival'&&!before.arrived_at)b.arrived_at=today();
@@ -275,6 +275,10 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
  // ===== النظام =====
  if(!u.startsWith('/static/')){
   if(!sess){if(u.startsWith('/api/'))return send(res,401,{error:'يجب تسجيل الدخول'});res.writeHead(302,{location:'/login'});return res.end()}
+  {const mc=/^\/contract\/(rental|order)\/(\d+)$/.exec(u);if(mc){const rent=mc[1]==='rental';if(!(await canPage(sess,rent?'rental-contracts':'recruitment-workflow',M))){res.writeHead(302,{location:'/dashboard'});return res.end()}
+   const rec=(await list(rent?'rentals':'orders',0)).find(x=>String(x.id)===mc[2]);if(!rec){res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('العقد غير موجود')}
+   const cl=(await list('clients',0)).find(x=>x.name===rec.client),wk=rec.worker?(await list('workers',0)).find(x=>x.name===rec.worker||x.ref===rec.worker):null;
+   const html=require('./contract.js').render(rent?'rental':'order',rec,cl,wk,await store.settings(),today());res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(html)}}
   if(u==='/api/dashboard-site-count'&&req.method==='GET'){
    if(!(await canPage(sess,'website-hub',M)))return send(res,403,{error:'ليس لديك صلاحية على هذا القسم'});
    const rows=await list('site_requests',0);
@@ -467,7 +471,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
      const hasEmpF=async()=>!!(await list('employees',0)).find(e=>String(e.name||'')===String(sess.name||''));
      if(e0==='policies')allow=!isWrite||hrRole||!!(pgS&&pgS.has('hr-policies'));
      else if(e0==='leaves')allow=hrRole||sess.role!=='المدير'||!!(pgS&&(pgS.has('leaves')||pgS.has('my-leaves')))||await hasEmpF();
-     else{const pgOk=pgS?!!(ENTPAGE[e0]&&pgS.has(ENTPAGE[e0])):(await canMenu(sess,mn,M));allow=pgOk||(isRead&&OPENREAD.has(e0))||(e0==='movements'&&req.method==='POST')}
+     else{const pgOk=pgS?!!(ENTPAGE[e0]&&pgS.has(ENTPAGE[e0])):(await canMenu(sess,mn,M));allow=pgOk||(isRead&&OPENREAD.has(e0))||(isRead&&e0==='payments'&&!!(pgS&&pgS.has('clients')))||(e0==='movements'&&req.method==='POST')}
      if(!allow)return send(res,403,{error:'ليس لديك صلاحية على هذا القسم'})}}}}
  if(u.startsWith('/api/')){const p=u.split('/').filter(Boolean),e=p[1];
   {const mcv=/^\/api\/workers\/(\d+)\/cv$/.exec(u);if(mcv&&req.method==='GET'){const w=await store.get(+mcv[1]);if(!w)return send(res,404,{error:'العاملة غير موجودة'});
