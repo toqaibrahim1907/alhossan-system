@@ -72,7 +72,7 @@
 <div class="flex flex-col">
 <span class="font-label-md text-label-md text-outline uppercase tracking-wider">إجمالي النزيلات بالسكن</span>
 <div class="flex items-baseline gap-space-xs mt-2">
-<span class="font-headline-xl text-headline-xl text-primary font-bold">25</span>
+<span class="font-headline-xl text-headline-xl text-primary font-bold" id="kpiRes">—</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">عاملة مقيمة</span>
 </div>
 </div>
@@ -83,12 +83,12 @@
 <div class="mt-4 pt-3 flex items-center justify-between text-body-sm font-body-sm text-on-surface-variant">
 <span class="flex items-center gap-1 text-secondary font-medium">
 <span class="material-symbols-outlined text-label-lg">check_circle</span>
-            الطاقة الاستيعابية: 68%
+            <span>الطاقة الاستيعابية: <span id="capPct">—</span></span>
           </span>
 <span class="text-outline">مبنى النرجس الرئيسي</span>
 </div>
 <div class="w-full bg-surface-container-high h-1.5 rounded-full mt-2 overflow-hidden">
-<div class="bg-primary h-full rounded-full" style="width: 68%;"></div>
+<div class="bg-primary h-full rounded-full" id="capBar" style="width:0%;"></div>
 </div>
 </div>
 <!-- Ready for Lease Card -->
@@ -97,7 +97,7 @@
 <div class="flex flex-col">
 <span class="font-label-md text-label-md text-outline uppercase tracking-wider">متاحات للتأجير الفوري</span>
 <div class="flex items-baseline gap-space-xs mt-2">
-<span class="font-headline-xl text-headline-xl text-secondary font-bold">9</span>
+<span class="font-headline-xl text-headline-xl text-secondary font-bold" id="kpiAvail">—</span>
 <span class="font-body-sm text-body-sm text-on-secondary-container">جاهزات للتعاقد</span>
 </div>
 </div>
@@ -110,7 +110,7 @@
 <span class="material-symbols-outlined text-label-lg">bolt</span>
             فحص طبي مكتمل
           </span>
-<span class="text-outline">معدل دوران: 1.8 يوم</span>
+<span class="text-outline">معدل دوران: <span id="avgDays">—</span> يوم</span>
 </div>
 <div class="w-full bg-surface-container-high h-1.5 rounded-full mt-2 overflow-hidden">
 <div class="bg-secondary h-full rounded-full" style="width: 36%;"></div>
@@ -122,7 +122,7 @@
 <div class="flex flex-col">
 <span class="font-label-md text-label-md text-outline uppercase tracking-wider">إجراءات السفر والترحيل</span>
 <div class="flex items-baseline gap-space-xs mt-2">
-<span class="font-headline-xl text-headline-xl text-error font-bold">14</span>
+<span class="font-headline-xl text-headline-xl text-error font-bold" id="kpiTransit">—</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">ملف جارٍ إنهاؤه</span>
 </div>
 </div>
@@ -147,7 +147,7 @@
 <div class="flex flex-col">
 <span class="font-label-md text-label-md text-outline uppercase tracking-wider">نقل الخدمات والتنازل</span>
 <div class="flex items-baseline gap-space-xs mt-2">
-<span class="font-headline-xl text-headline-xl text-on-tertiary-container font-bold">2</span>
+<span class="font-headline-xl text-headline-xl text-on-tertiary-container font-bold" id="kpiTransfer">—</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">بانتظار موافقة مساند</span>
 </div>
 </div>
@@ -204,241 +204,66 @@
 </tr>
 </thead>
 <tbody class="divide-y divide-transparent font-body-sm text-body-sm text-on-surface">
-<!-- Row 1: Focus profile (Amina) -->
-<tr class="hover:bg-surface-container-low/70 transition-colors cursor-pointer group" onclick="openWorkerTimeline('WRK-9402')">
+<template id="lifeRowTpl">
+<tr class="hover:bg-surface-container-low/70 transition-colors cursor-pointer group">
 <td class="px-space-md py-3.5">
 <div class="flex items-center gap-space-sm">
-<img class="w-10 h-10 rounded-full object-cover shadow-sm" data-alt="Portrait of an African domestic worker with a professional gentle expression wearing an understated neat blue uniform against neutral studio background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6ZgkckvO13Un_rL981VqukgUHHnIaS09eCVK35EoHv3wSeBG13AEnkeMqyeoj6YlQ0hQcKwsoPdG6D3XNV4Vfc6-mGPNCC41_VRfGRabKu-cSjhYvtLgv8juLl5jignF9H3RIR_IvKLab6Hgrr-G1nK42UEz3RcIt5_GrB8osqRoK7bWOz-w2BekPZ5KiLns9p6-ffHcHE3o9SqwONHLbNYppH0DPYm2d1thVh6qi">
+<span class="w-10 h-10 rounded-full bg-surface-container text-primary inline-flex items-center justify-center font-label-lg" data-avatar></span>
 <div class="flex flex-col">
 <div class="flex items-center gap-1.5">
-<span class="font-label-lg text-label-lg text-primary group-hover:text-secondary transition-colors">أمينة كيبوندو</span>
+<span class="font-label-lg text-label-lg text-primary group-hover:text-secondary transition-colors">—</span>
 <span class="material-symbols-outlined text-secondary text-label-lg" title="سجل مكتمل وموثق">verified</span>
 </div>
-<span class="font-label-sm text-label-sm text-outline">#WRK-9402 • إقامة: 2489012344</span>
+<span class="font-label-sm text-label-sm text-outline">—</span>
 </div>
 </div>
 </td>
 <td class="px-space-md py-3.5">
 <div class="flex flex-col">
-<span class="font-medium text-on-surface">كينيا</span>
-<span class="text-outline font-label-sm text-label-sm">عاملة منزلية / رعاية</span>
+<span class="font-medium text-on-surface">—</span>
+<span class="text-outline font-label-sm text-label-sm">—</span>
 </div>
 </td>
 <td class="px-space-md py-3.5">
 <div class="flex flex-col">
-<span class="text-on-surface">11 فبراير 2025</span>
-<span class="text-outline font-label-sm text-label-sm">11:30 م (وصول رحلة)</span>
+<span class="text-on-surface">—</span>
+<span class="text-outline font-label-sm text-label-sm">—</span>
 </div>
 </td>
 <td class="px-space-md py-3.5">
 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm font-semibold">
 <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-                  متاحة للتأجير الفوري
+                  —
                 </span>
 </td>
 <td class="px-space-md py-3.5">
 <div class="flex items-baseline gap-1">
-<span class="font-bold text-primary">2</span>
+<span class="font-bold text-primary">—</span>
 <span class="text-outline text-label-sm">أيام</span>
 </div>
 </td>
 <td class="px-space-md py-3.5">
-<span class="text-secondary font-medium">جاهزة للتعاقد الجديد</span>
+<span class="text-secondary font-medium">—</span>
 </td>
 <td class="px-space-md py-3.5">
 <div class="flex items-center gap-2">
-<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold text-label-sm">س</div>
-<span class="text-on-surface-variant font-label-sm">سعود الحارثي</span>
+<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold text-label-sm">—</div>
+<span class="text-on-surface-variant font-label-sm">—</span>
 </div>
 </td>
-<td class="px-space-md py-3.5 text-center" onclick="event.stopPropagation()">
+<td class="px-space-md py-3.5 text-center">
 <div class="flex items-center justify-center gap-1">
-<button class="px-2.5 py-1 rounded-md bg-surface-container-high hover:bg-error-container text-error hover:text-on-error-container font-label-sm text-label-sm font-semibold transition-colors flex items-center gap-1" onclick="openCheckOutModal('WRK-9402', 'أمينة كيبوندو')">
+<button class="px-2.5 py-1 rounded-md bg-surface-container-high hover:bg-error-container text-error hover:text-on-error-container font-label-sm text-label-sm font-semibold transition-colors flex items-center gap-1">
 <span class="material-symbols-outlined text-label-lg">logout</span>
 <span>تسجيل مغادرة</span>
 </button>
-<button class="p-1 rounded-md text-outline hover:text-primary transition-colors" onclick="openWorkerTimeline('WRK-9402')" title="عرض السجل التاريخي الكامل">
+<button class="p-1 rounded-md text-outline hover:text-primary transition-colors" title="عرض السجل التاريخي الكامل">
 <span class="material-symbols-outlined text-body-lg">history</span>
 </button>
 </div>
 </td>
 </tr>
-<!-- Row 2: Repatriation Pending -->
-<tr class="hover:bg-surface-container-low/70 transition-colors cursor-pointer group" onclick="openWorkerTimeline('WRK-8711')">
-<td class="px-space-md py-3.5">
-<div class="flex items-center gap-space-sm">
-<img class="w-10 h-10 rounded-full object-cover shadow-sm" data-alt="Portrait of a Filipino female domestic caregiver wearing modest beige polo shirt indoors smiling gently, natural lighting corporate headshot" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9XZgQeCzMkzioZeO8MHW5Yszg31oxySt8TAVvjehemLVSJH3O-GrHP8zdkAiMttMUHGDZ18U-PTWZBF-fKbkuCNE-8_5-KVUqoDpcLRxMNnOwSdbER8eY6-njM1R6923MGDRxlFK6SflbBSXQvPr37bsIEswGdtzi_DdThQmVvD-bCwy3-xqrUFoMcTBBmaNUhG8y8YSFu9YlMLQiFX0Z35-C8wnHoIO3iiaOzI4M">
-<div class="flex flex-col">
-<div class="flex items-center gap-1.5">
-<span class="font-label-lg text-label-lg text-primary group-hover:text-secondary transition-colors">ماري لويز سانشيز</span>
-</div>
-<span class="font-label-sm text-label-sm text-outline">#WRK-8711 • إقامة: 2390198271</span>
-</div>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex flex-col">
-<span class="font-medium text-on-surface">الفلبين</span>
-<span class="text-outline font-label-sm text-label-sm">رعاية كبار سن</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex flex-col">
-<span class="text-on-surface">28 يناير 2025</span>
-<span class="text-outline font-label-sm text-label-sm">انتهاء عقد تأجير</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container/50 text-error font-label-sm text-label-sm font-semibold">
-<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
-                  بانتظار السفر والترحيل
-                </span>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex items-baseline gap-1">
-<span class="font-bold text-error">16</span>
-<span class="text-outline text-label-sm">يوم</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<span class="text-on-surface-variant">إصدار تأشيرة خروج نهائي + تذكرة</span>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex items-center gap-2">
-<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold text-label-sm">م</div>
-<span class="text-on-surface-variant font-label-sm">ماجد الزهراني</span>
-</div>
-</td>
-<td class="px-space-md py-3.5 text-center" onclick="event.stopPropagation()">
-<div class="flex items-center justify-center gap-1">
-<button class="px-2.5 py-1 rounded-md bg-surface-container-high hover:bg-error-container text-error hover:text-on-error-container font-label-sm text-label-sm font-semibold transition-colors flex items-center gap-1" onclick="openCheckOutModal('WRK-8711', 'ماري لويز سانشيز')">
-<span class="material-symbols-outlined text-label-lg">flight_takeoff</span>
-<span>تسجيل مغادرة</span>
-</button>
-<button class="p-1 rounded-md text-outline hover:text-primary transition-colors" onclick="openWorkerTimeline('WRK-8711')" title="عرض السجل التاريخي الكامل">
-<span class="material-symbols-outlined text-body-lg">history</span>
-</button>
-</div>
-</td>
-</tr>
-<!-- Row 3: Transfer of Services Pending -->
-<tr class="hover:bg-surface-container-low/70 transition-colors cursor-pointer group" onclick="openWorkerTimeline('WRK-9120')">
-<td class="px-space-md py-3.5">
-<div class="flex items-center gap-space-sm">
-<img class="w-10 h-10 rounded-full object-cover shadow-sm" data-alt="Portrait of an Ethiopian domestic helper looking confident wearing a smart neutral grey uniform in a bright professional setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDDdTyf5F0n4hu7a5QY-8n5PrCSt8-HcSmZzIV9ulqY5ifiDa46P-Fn92uGgMPfmL0DljPOpdrlVSyHwFFqzwYH7jmjkovheQ7OX1JYMngmY4Fst2lEJPRx1X09KeD8hOMSA2NJgHbldgMztKEZ06-Rr797JV4HI4vN4vd7VLeilohVU0JAUUzM6WjpQQIpWwLvn_HMNrjEqGGC5yPOzrKDmnUQ-Hc8DgtEBwcWvh-y">
-<div class="flex flex-col">
-<div class="flex items-center gap-1.5">
-<span class="font-label-lg text-label-lg text-primary group-hover:text-secondary transition-colors">بيليتسو تيفيرا</span>
-</div>
-<span class="font-label-sm text-label-sm text-outline">#WRK-9120 • إقامة: 2401889920</span>
-</div>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex flex-col">
-<span class="font-medium text-on-surface">إثيوبيا</span>
-<span class="text-outline font-label-sm text-label-sm">تدبير منزلي وطبخ</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex flex-col">
-<span class="text-on-surface">06 فبراير 2025</span>
-<span class="text-outline font-label-sm text-label-sm">طلب نقل كفالة</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed/60 text-on-tertiary-container font-label-sm text-label-sm font-semibold">
-<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-container"></span>
-                  بانتظار نقل الخدمات
-                </span>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex items-baseline gap-1">
-<span class="font-bold text-primary">7</span>
-<span class="text-outline text-label-sm">أيام</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<span class="text-on-surface-variant">توثيق عقد نقل مساند (العميل: الشلهوب)</span>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex items-center gap-2">
-<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold text-label-sm">س</div>
-<span class="text-on-surface-variant font-label-sm">سعود الحارثي</span>
-</div>
-</td>
-<td class="px-space-md py-3.5 text-center" onclick="event.stopPropagation()">
-<div class="flex items-center justify-center gap-1">
-<button class="px-2.5 py-1 rounded-md bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-sm text-label-sm font-semibold transition-colors flex items-center gap-1" onclick="openCheckOutModal('WRK-9120', 'بيليتسو تيفيرا')">
-<span class="material-symbols-outlined text-label-lg">logout</span>
-<span>تسجيل مغادرة</span>
-</button>
-<button class="p-1 rounded-md text-outline hover:text-primary transition-colors" onclick="openWorkerTimeline('WRK-9120')" title="عرض السجل التاريخي الكامل">
-<span class="material-symbols-outlined text-body-lg">history</span>
-</button>
-</div>
-</td>
-</tr>
-<!-- Row 4: Ready for Lease -->
-<tr class="hover:bg-surface-container-low/70 transition-colors cursor-pointer group" onclick="openWorkerTimeline('WRK-9533')">
-<td class="px-space-md py-3.5">
-<div class="flex items-center gap-space-sm">
-<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold text-label-lg">
-                    ف
-                  </div>
-<div class="flex flex-col">
-<div class="flex items-center gap-1.5">
-<span class="font-label-lg text-label-lg text-primary group-hover:text-secondary transition-colors">فاطمة باه</span>
-</div>
-<span class="font-label-sm text-label-sm text-outline">#WRK-9533 • إقامة: 2510982311</span>
-</div>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex flex-col">
-<span class="font-medium text-on-surface">سيراليون</span>
-<span class="text-outline font-label-sm text-label-sm">عاملة منزلية</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex flex-col">
-<span class="text-on-surface">12 فبراير 2025</span>
-<span class="text-outline font-label-sm text-label-sm">استكمال تأهيل</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm font-semibold">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-                  متاحة للتأجير الفوري
-                </span>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex items-baseline gap-1">
-<span class="font-bold text-primary">1</span>
-<span class="text-outline text-label-sm">يوم</span>
-</div>
-</td>
-<td class="px-space-md py-3.5">
-<span class="text-secondary font-medium">عرض بالسيرة الذاتية للبوابة</span>
-</td>
-<td class="px-space-md py-3.5">
-<div class="flex items-center gap-2">
-<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold text-label-sm">ف</div>
-<span class="text-on-surface-variant font-label-sm">فاطمة النعيمي</span>
-</div>
-</td>
-<td class="px-space-md py-3.5 text-center" onclick="event.stopPropagation()">
-<div class="flex items-center justify-center gap-1">
-<button class="px-2.5 py-1 rounded-md bg-surface-container-high hover:bg-error-container text-error hover:text-on-error-container font-label-sm text-label-sm font-semibold transition-colors flex items-center gap-1" onclick="openCheckOutModal('WRK-9533', 'فاطمة باه')">
-<span class="material-symbols-outlined text-label-lg">logout</span>
-<span>تسجيل مغادرة</span>
-</button>
-<button class="p-1 rounded-md text-outline hover:text-primary transition-colors" onclick="openWorkerTimeline('WRK-9533')" title="عرض السجل التاريخي الكامل">
-<span class="material-symbols-outlined text-body-lg">history</span>
-</button>
-</div>
-</td>
-</tr>
+</template>
 </tbody>
 </table>
 </div>
@@ -470,15 +295,15 @@
 </div>
 <div>
 <div class="flex items-center gap-space-xs">
-<h2 class="font-headline-sm text-headline-sm text-primary">أمينة كيبوندو</h2>
+<h2 class="font-headline-sm text-headline-sm text-primary">—</h2>
 <span class="px-2 py-0.5 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm font-bold">متاحة للتأجير</span>
 </div>
 <div class="flex items-center gap-space-sm mt-1 text-on-surface-variant font-label-sm text-label-sm">
-<span class="text-primary font-semibold">رقم العاملة الموحد: #WRK-9402</span>
+<span class="text-primary font-semibold">رقم العاملة الموحد: —</span>
 <span class="text-outline">|</span>
-<span>الجنسية: كينيا</span>
+<span>الجنسية: —</span>
 <span class="text-outline">|</span>
-<span>جواز سفر: AK981240</span>
+<span>جواز سفر: —</span>
 </div>
 </div>
 </div>
@@ -571,7 +396,7 @@
 </div>
 <p class="text-body-sm font-body-sm text-on-surface-variant">تم استقبال العاملة واستلام حقائبها وهاتفها وإيداع أماناتها الشخصية وفق بروتوكول الإيواء الداخلي.</p>
 <div class="mt-2 pt-2 flex items-center justify-between text-label-sm text-outline">
-<span>المنفذ: أمينة الرويلي (مشرفة المبنى)</span>
+<span>المنفذ: مشرفة المبنى</span>
 <span>وصل استلام أمانات #REC-8812</span>
 </div>
 </div>
@@ -614,10 +439,10 @@
 <span class="text-outline">←</span>
 <span class="text-on-surface font-bold">سارية التأجير (لدى العميل)</span>
 </div>
-<p class="text-body-sm font-body-sm text-on-surface-variant">العميل: الأستاذ عبدالله بن خالد السبيعي - حي الملقا، الرياض. القيمة الشهرية: 2,650 ريال شامل التأمين والرواتب.</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant">بيانات العميل وقيمة العقد تظهر من ملف العقد الفعلي.</p>
 <div class="mt-2 pt-2 flex items-center justify-between text-label-sm text-outline">
-<span>المنفذ: سعود الحارثي (إدارة التأجير)</span>
-<span>رقم مساند: 19827361</span>
+<span>المنفذ: إدارة التأجير</span>
+<span>رقم مساند: —</span>
 </div>
 </div>
 </div>
@@ -650,7 +475,7 @@
 </div>
 <p class="text-body-sm font-body-sm text-on-surface-variant">استقبال العاملة في سكن الشركة وتسكينها في الجناح 3، سرير رقم 12، وتقديم وجبة الضيافة.</p>
 <div class="mt-2 pt-2 flex items-center justify-between text-label-sm text-outline">
-<span>المنفذ: أمينة الرويلي</span>
+<span>المنفذ: مشرفة المبنى</span>
 <span>سجل إشغال جديد</span>
 </div>
 </div>
@@ -684,7 +509,7 @@
 <span class="material-symbols-outlined text-body-md">print</span>
 <span>طباعة الملف الشامل</span>
 </button>
-<button class="px-space-md py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md shadow-sm transition-colors flex items-center gap-1" onclick="openChangeStateWithTarget('WRK-9402', 'أمينة كيبوندو')">
+<button class="px-space-md py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md shadow-sm transition-colors flex items-center gap-1" onclick="document.getElementById('openChangeStateBtn').click()">
 <span class="material-symbols-outlined text-body-md text-secondary-container">sync_alt</span>
 <span>تغيير حالة العاملة</span>
 </button>
@@ -787,9 +612,6 @@
 <div>
 <label class="block font-label-md text-label-md text-primary mb-1">العاملة المستهدفة</label>
 <select class="w-full px-space-md py-2.5 bg-surface-container-low rounded-lg text-body-sm font-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary/30" id="stateTargetWorker" onchange="checkContractOverlapValidation()" required="">
-<option data-has-contract="false" value="WRK-9402">أمينة كيبوندو (#WRK-9402) - حالتها: متاحة للتأجير بالسكن</option>
-<option data-has-contract="false" value="WRK-8711">ماري لويز سانشيز (#WRK-8711) - حالتها: بانتظار ترحيل</option>
-<option data-has-contract="false" value="WRK-9120">بيليتسو تيفيرا (#WRK-9120) - حالتها: بانتظار نقل خدمات</option>
 <option data-contract-id="229" data-has-contract="true" value="WRK-5044">فاطمة أدو (#WRK-5044) - سارية التأجير (عقد #229 نشط)</option>
 </select>
 </div>

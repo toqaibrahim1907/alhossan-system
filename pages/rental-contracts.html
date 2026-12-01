@@ -78,10 +78,10 @@
 </div>
 </div>
 <div class="flex items-baseline gap-2">
-<span class="font-headline-xl text-headline-xl text-primary font-bold">79</span>
+<span class="font-headline-xl text-headline-xl text-primary font-bold">—</span>
 <span class="font-label-sm text-label-sm text-outline">عقداً مسجلاً</span>
 </div>
-<div class="mt-2 text-label-sm font-label-sm text-outline">نسبة الإشغال الكلية: 94%</div>
+<div class="mt-2 text-label-sm font-label-sm text-outline">نسبة الإشغال الكلية: <span id="occPct">—</span></div>
 </div>
 <!-- Active -->
 <div class="flex flex-col p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow">
@@ -92,12 +92,8 @@
 </div>
 </div>
 <div class="flex items-baseline gap-2">
-<span class="font-headline-xl text-headline-xl text-secondary font-bold">58</span>
+<span class="font-headline-xl text-headline-xl text-secondary font-bold">—</span>
 <span class="font-label-sm text-label-sm text-secondary">عاملة بالخدمة</span>
-</div>
-<div class="mt-2 flex items-center gap-1 font-label-sm text-label-sm text-secondary">
-<span class="material-symbols-outlined text-label-md">trending_up</span>
-<span>+5 عقود جديدة هذا الأسبوع</span>
 </div>
 </div>
 <!-- Expiring Soon -->
@@ -109,7 +105,7 @@
 </div>
 </div>
 <div class="flex items-baseline gap-2">
-<span class="font-headline-xl text-headline-xl text-on-tertiary-container font-bold">11</span>
+<span class="font-headline-xl text-headline-xl text-on-tertiary-container font-bold">—</span>
 <span class="font-label-sm text-label-sm text-on-tertiary-container">تحتاج تجديد</span>
 </div>
 <div class="mt-2 font-label-sm text-label-sm text-on-tertiary-container">بانتظار موافقة العملاء</div>
@@ -123,7 +119,7 @@
 </div>
 </div>
 <div class="flex items-baseline gap-2">
-<span class="font-headline-xl text-headline-xl text-error font-bold">6</span>
+<span class="font-headline-xl text-headline-xl text-error font-bold">—</span>
 <span class="font-label-sm text-label-sm text-on-error-container">تجاوزت التاريخ</span>
 </div>
 <div class="mt-2 font-label-sm text-label-sm text-error">إشعار قانوني / ملاحقة فورية</div>
@@ -137,7 +133,7 @@
 </div>
 </div>
 <div class="flex items-baseline gap-2">
-<span class="font-headline-xl text-headline-xl text-outline font-bold">4</span>
+<span class="font-headline-xl text-headline-xl text-outline font-bold">—</span>
 <span class="font-label-sm text-label-sm text-outline">مؤرشف هذا الشهر</span>
 </div>
 <div class="mt-2 font-label-sm text-label-sm text-outline">عاملات تم تحويلهن للسكن</div>
@@ -150,19 +146,19 @@
 <!-- Quick Status Badges Tab -->
 <div class="flex flex-wrap items-center gap-space-xs" id="filterTabGroup">
 <button class="filter-tab active-tab px- space-md py-1.5 rounded-lg text-label-md font-label-md transition-all bg-primary-container text-on-primary" data-filter="all">
-          الكل (79)
+          الكل (0)
         </button>
 <button class="filter-tab px-space-md py-1.5 rounded-lg text-label-md font-label-md transition-all bg-surface-container-low text-on-surface hover:bg-surface-container" data-filter="active">
-          نشط وساري (58)
+          نشط وساري (0)
         </button>
 <button class="filter-tab px-space-md py-1.5 rounded-lg text-label-md font-label-md transition-all bg-surface-container-low text-on-surface hover:bg-surface-container" data-filter="expiring">
-          ينتهي قريباً (11)
+          ينتهي قريباً (0)
         </button>
 <button class="filter-tab px-space-md py-1.5 rounded-lg text-label-md font-label-md transition-all bg-surface-container-low text-on-surface hover:bg-surface-container" data-filter="overdue">
-          متأخر (6)
+          متأخر (0)
         </button>
 <button class="filter-tab px-space-md py-1.5 rounded-lg text-label-md font-label-md transition-all bg-surface-container-low text-on-surface hover:bg-surface-container" data-filter="completed">
-          منتهي ومسترجع (4)
+          منتهي ومسترجع (0)
         </button>
 </div>
 <!-- Search and Secondary Dropdowns -->
@@ -202,240 +198,6 @@
 </tr>
 </thead>
 <tbody class="font-body-md text-body-md divide-y-0" id="tableBody">
-<!-- Row 1: Overdue -->
-<tr class="bg-error-container/20 hover:bg-error-container/30 transition-colors h-16 group" data-status="overdue">
-<td class="px-space-md">
-<div class="flex items-center gap-1 font-label-lg text-label-lg text-error font-bold">
-<span class="material-symbols-outlined text-body-md">warning</span>
-<span>RC-2025-089</span>
-</div>
-<div class="text-label-sm font-label-sm text-outline">مساند: 99482103</div>
-</td>
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-primary font-semibold">عبدالله بن خالد القحطاني</div>
-<div class="text-label-sm font-label-sm text-outline" dir="ltr">0505112233</div>
-</td>
-<td class="px-space-md">
-<div class="flex items-center gap-2">
-<img class="w-8 h-8 rounded-full object-cover" data-alt="Professional identification portrait of an Asian female domestic worker dressed neatly in clean domestic care uniform against a warm studio background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDLl8_JbP1bYAhGSxkabdNwHbge_hEdp4X2lSPCZOb4dcVKMpRiMCj1QmEwPvHh74ZHisB_21CEYPvjqB4aNVEHbnPIMsApoUozitgiaOlkchqZrwOgWqE-asNn25v19nDhuayUwHF0-Mb4zhKtZxK4Eoc0QTW3yKQcTg8uRRO1OSe3RDeURJfbWKN628_u3spn8boAVWWyw3_5Rnpxt7cys_q2NtLiohjamgoR2G6o">
-<div>
-<div class="font-label-lg text-label-lg text-primary">ماريا سانتوس</div>
-<div class="text-label-sm font-label-sm text-outline">فلبين • رعاية مسنين</div>
-</div>
-</div>
-</td>
-<td class="px-space-md">
-<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-on-surface">الرياض - النرجس</span>
-</td>
-<td class="px-space-md text-on-surface">2024-11-15</td>
-<td class="px-space-md font-semibold text-error">2025-02-12</td>
-<td class="px-space-md text-center text-outline">90 يوم</td>
-<td class="px-space-md text-center">
-<span class="px-2 py-1 rounded-full bg-error text-on-error font-label-sm text-label-sm font-bold animate-pulse">تأخير 3 أيام</span>
-</td>
-<td class="px-space-md font-semibold text-primary">8,850 ر.س</td>
-<td class="px-space-md text-center">
-<span class="px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-bold">متأخر الإرجاع</span>
-</td>
-<td class="px-space-md text-center">
-<div class="relative inline-block text-left">
-<button class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant" onclick="toggleDropdown(this)" type="button">
-<span class="material-symbols-outlined text-body-lg">more_vert</span>
-</button>
-<div class="dropdown-menu hidden absolute left-0 mt-1 w-48 rounded-xl bg-surface-container-lowest shadow-xl z-30 p-1 flex flex-col text-right font-label-sm text-label-sm">
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">visibility</span>عرض التفاصيل</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">print</span>طباعة العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-tertiary-container hover:bg-tertiary-fixed/30"><span class="material-symbols-outlined text-body-sm">update</span>تمديد العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-error hover:bg-error-container/40"><span class="material-symbols-outlined text-body-sm">hotel</span>إنهاء وإرجاع للسكن</button>
-</div>
-</div>
-</td>
-</tr>
-<!-- Row 2: Expiring Soon -->
-<tr class="bg-surface-container-lowest hover:bg-surface-container-low/60 transition-colors h-16 group" data-status="expiring">
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-primary font-bold">RC-2025-104</div>
-<div class="text-label-sm font-label-sm text-outline">مساند: 99482711</div>
-</td>
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-primary font-semibold">سلطان إبراهيم التميمي</div>
-<div class="text-label-sm font-label-sm text-outline" dir="ltr">0551984422</div>
-</td>
-<td class="px-space-md">
-<div class="flex items-center gap-2">
-<img class="w-8 h-8 rounded-full object-cover" data-alt="Portrait of an African domestic staff member in a smart pastel blue polo shirt smiling warmly against a brightly lit home backdrop" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDzvb4CwZuRzMVqpi68nnCuCoQj4zCwfJUqSudb1ibmqJvN4UpFl2_-fhRvtQ1eeUYRIF64MS-MDjuQeY5fYZStKBGORtv9UPGwvkxeGfAzaIW067J_zbcmnpEk2jDnvGUikWzg9NuXivWQv23ClHaWdzHJf8-wznVWatJNokYQHjlio-S8ITw_vmraE1r-tBzpHPS3GIsj9OXaKNjS-l_UNvAsJXc6Gs3J7L6MgcTU">
-<div>
-<div class="font-label-lg text-label-lg text-primary">آمينا كيجاني</div>
-<div class="text-label-sm font-label-sm text-outline">كينيا • مدبرة منزلية</div>
-</div>
-</div>
-</td>
-<td class="px-space-md">
-<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-on-surface">جدة - الروضة</span>
-</td>
-<td class="px-space-md text-on-surface">2024-12-20</td>
-<td class="px-space-md font-semibold text-on-tertiary-container">2025-02-18</td>
-<td class="px-space-md text-center text-outline">60 يوم</td>
-<td class="px-space-md text-center">
-<span class="px-2 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-container font-label-sm text-label-sm font-bold">متبقي 5 أيام</span>
-</td>
-<td class="px-space-md font-semibold text-primary">6,200 ر.س</td>
-<td class="px-space-md text-center">
-<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed/60 text-on-tertiary-container font-label-sm text-label-sm font-bold">ينتهي قريباً</span>
-</td>
-<td class="px-space-md text-center">
-<div class="relative inline-block text-left">
-<button class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant" onclick="toggleDropdown(this)" type="button">
-<span class="material-symbols-outlined text-body-lg">more_vert</span>
-</button>
-<div class="dropdown-menu hidden absolute left-0 mt-1 w-48 rounded-xl bg-surface-container-lowest shadow-xl z-30 p-1 flex flex-col text-right font-label-sm text-label-sm">
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">visibility</span>عرض التفاصيل</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">print</span>طباعة العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-tertiary-container hover:bg-tertiary-fixed/30"><span class="material-symbols-outlined text-body-sm">update</span>تمديد العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-error hover:bg-error-container/40"><span class="material-symbols-outlined text-body-sm">hotel</span>إنهاء وإرجاع للسكن</button>
-</div>
-</div>
-</td>
-</tr>
-<!-- Row 3: Active -->
-<tr class="bg-surface-container-lowest hover:bg-surface-container-low/60 transition-colors h-16 group" data-status="active">
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-primary font-bold">RC-2025-112</div>
-<div class="text-label-sm font-label-sm text-outline">مساند: 99483002</div>
-</td>
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-primary font-semibold">فهد بن ناصر الدوسري</div>
-<div class="text-label-sm font-label-sm text-outline" dir="ltr">0543321100</div>
-</td>
-<td class="px-space-md">
-<div class="flex items-center gap-2">
-<img class="w-8 h-8 rounded-full object-cover" data-alt="Close up warm profile portrait of an Ethiopian female caregiver wearing professional apron with polite friendly expression in clean interior light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAapY5Er7fmF1U7SySNg-Ia49PAsHLTKUjcLg3hCfLW2hcYHxvGHnSaW2sd__wUZyS1DGVYQ9elxMYaxpXK_tDQS7qs2nVg3oChrMBA6lC6YabfZ6x9Df_LCshtT412bqvVrJpic03ObQPS8ujR8JH5QbZ7y75n3Zgppl5KuXCO7Jv4XUy4KCY2W88j8Z4lw8hilwC5dF1BHvUwvb8SkJ08JTa1WPWE_qJFYOR8lpj2">
-<div>
-<div class="font-label-lg text-label-lg text-primary">بيرهاني هايلو</div>
-<div class="text-label-sm font-label-sm text-outline">إثيوبيا • طبخ ونظافة</div>
-</div>
-</div>
-</td>
-<td class="px-space-md">
-<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-on-surface">الخبر - الحزام الأخضر</span>
-</td>
-<td class="px-space-md text-on-surface">2025-01-10</td>
-<td class="px-space-md font-semibold text-on-surface">2025-04-10</td>
-<td class="px-space-md text-center text-outline">90 يوم</td>
-<td class="px-space-md text-center">
-<span class="px-2 py-1 rounded-full bg-secondary-container/40 text-secondary font-label-sm text-label-sm font-semibold">متبقي 56 يوم</span>
-</td>
-<td class="px-space-md font-semibold text-primary">8,400 ر.س</td>
-<td class="px-space-md text-center">
-<span class="px-2.5 py-1 rounded-full bg-secondary-container/30 text-secondary font-label-sm text-label-sm font-bold">ساري ونشط</span>
-</td>
-<td class="px-space-md text-center">
-<div class="relative inline-block text-left">
-<button class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant" onclick="toggleDropdown(this)" type="button">
-<span class="material-symbols-outlined text-body-lg">more_vert</span>
-</button>
-<div class="dropdown-menu hidden absolute left-0 mt-1 w-48 rounded-xl bg-surface-container-lowest shadow-xl z-30 p-1 flex flex-col text-right font-label-sm text-label-sm">
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">visibility</span>عرض التفاصيل</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">print</span>طباعة العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-tertiary-container hover:bg-tertiary-fixed/30"><span class="material-symbols-outlined text-body-sm">update</span>تمديد العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-error hover:bg-error-container/40"><span class="material-symbols-outlined text-body-sm">hotel</span>إنهاء وإرجاع للسكن</button>
-</div>
-</div>
-</td>
-</tr>
-<!-- Row 4: Active -->
-<tr class="bg-surface-container-lowest hover:bg-surface-container-low/60 transition-colors h-16 group" data-status="active">
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-primary font-bold">RC-2025-115</div>
-<div class="text-label-sm font-label-sm text-outline">مساند: 99483120</div>
-</td>
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-primary font-semibold">منيرة عبدالمحسن العتيبي</div>
-<div class="text-label-sm font-label-sm text-outline" dir="ltr">0506789012</div>
-</td>
-<td class="px-space-md">
-<div class="flex items-center gap-2">
-<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center font-bold text-on-secondary-fixed text-label-sm">
-                    RS
-                  </div>
-<div>
-<div class="font-label-lg text-label-lg text-primary">روزاليندا سوزا</div>
-<div class="text-label-sm font-label-sm text-outline">فلبين • رعاية أطفال</div>
-</div>
-</div>
-</td>
-<td class="px-space-md">
-<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-on-surface">الرياض - الملقا</span>
-</td>
-<td class="px-space-md text-on-surface">2025-02-01</td>
-<td class="px-space-md font-semibold text-on-surface">2025-05-01</td>
-<td class="px-space-md text-center text-outline">90 يوم</td>
-<td class="px-space-md text-center">
-<span class="px-2 py-1 rounded-full bg-secondary-container/40 text-secondary font-label-sm text-label-sm font-semibold">متبقي 77 يوم</span>
-</td>
-<td class="px-space-md font-semibold text-primary">9,100 ر.س</td>
-<td class="px-space-md text-center">
-<span class="px-2.5 py-1 rounded-full bg-secondary-container/30 text-secondary font-label-sm text-label-sm font-bold">ساري ونشط</span>
-</td>
-<td class="px-space-md text-center">
-<div class="relative inline-block text-left">
-<button class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant" onclick="toggleDropdown(this)" type="button">
-<span class="material-symbols-outlined text-body-lg">more_vert</span>
-</button>
-<div class="dropdown-menu hidden absolute left-0 mt-1 w-48 rounded-xl bg-surface-container-lowest shadow-xl z-30 p-1 flex flex-col text-right font-label-sm text-label-sm">
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">visibility</span>عرض التفاصيل</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">print</span>طباعة العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-tertiary-container hover:bg-tertiary-fixed/30"><span class="material-symbols-outlined text-body-sm">update</span>تمديد العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-error hover:bg-error-container/40"><span class="material-symbols-outlined text-body-sm">hotel</span>إنهاء وإرجاع للسكن</button>
-</div>
-</div>
-</td>
-</tr>
-<!-- Row 5: Completed / Returned to Housing -->
-<tr class="bg-surface-container-lowest hover:bg-surface-container-low/60 transition-colors h-16 group" data-status="completed">
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-outline font-bold">RC-2024-980</div>
-<div class="text-label-sm font-label-sm text-outline">مساند: 99479901</div>
-</td>
-<td class="px-space-md">
-<div class="font-label-lg text-label-lg text-on-surface font-semibold">بندر بن صالح الغامدي</div>
-<div class="text-label-sm font-label-sm text-outline" dir="ltr">0591144778</div>
-</td>
-<td class="px-space-md">
-<div class="flex items-center gap-2">
-<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center font-bold text-outline text-label-sm">
-                    FA
-                  </div>
-<div>
-<div class="font-label-lg text-label-lg text-on-surface">فاطمة أحمدو</div>
-<div class="text-label-sm font-label-sm text-outline">أوغندا • إدارة منزلية</div>
-</div>
-</div>
-</td>
-<td class="px-space-md">
-<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-outline">الدمام - الفيصلية</span>
-</td>
-<td class="px-space-md text-outline">2024-10-01</td>
-<td class="px-space-md text-outline">2025-01-30</td>
-<td class="px-space-md text-center text-outline">120 يوم</td>
-<td class="px-space-md text-center text-outline">-</td>
-<td class="px-space-md font-semibold text-outline">11,200 ر.س</td>
-<td class="px-space-md text-center">
-<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-outline font-label-sm text-label-sm font-semibold">مكتمل بالسكن</span>
-</td>
-<td class="px-space-md text-center">
-<div class="relative inline-block text-left">
-<button class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant" onclick="toggleDropdown(this)" type="button">
-<span class="material-symbols-outlined text-body-lg">more_vert</span>
-</button>
-<div class="dropdown-menu hidden absolute left-0 mt-1 w-48 rounded-xl bg-surface-container-lowest shadow-xl z-30 p-1 flex flex-col text-right font-label-sm text-label-sm">
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">visibility</span>عرض التفاصيل</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-body-sm">print</span>طباعة العقد</button>
-<button class="flex items-center gap-2 px-3 py-2 rounded-lg text-primary hover:bg-surface-container"><span class="material-symbols-outlined text-body-sm">replay</span>عقد جديد لذات العميل</button>
-</div>
-</div>
-</td>
-</tr>
 </tbody>
 </table>
 </div>
@@ -488,9 +250,6 @@
 <div class="md:col-span-2 relative">
 <select class="w-full px-space-md py-2.5 bg-surface-container-low rounded-lg text-body-md font-body-md text-on-surface focus:outline-none focus:bg-surface-container-lowest cursor-pointer shadow-inner" id="workerSelect">
 <option disabled="" selected="" value="">-- اختر العاملة من السكن المركزي --</option>
-<option data-iqama="2481029482" data-loc="سكن الرياض - غرفة 104" data-name="سيتي رحمة" data-nat="إندونيسيا" data-role="رعاية أطفال وطبخ" value="w1">سيتي رحمة (إندونيسيا - 2481029482) - متاحة</option>
-<option data-iqama="2499104822" data-loc="سكن الرياض - غرفة 112" data-name="جيرالدين باسيون" data-nat="فلبين" data-role="مدبرة منزلية متقدمة" value="w2">جيرالدين باسيون (فلبين - 2499104822) - متاحة</option>
-<option data-iqama="2501938491" data-loc="سكن جدة - غرفة 202" data-name="تاتيانا بيكيلي" data-nat="إثيوبيا" data-role="تنظيف وغسيل" value="w3">تاتيانا بيكيلي (إثيوبيا - 2501938491) - متاحة</option>
 </select>
 </div>
 <button class="px-space-md py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center justify-center gap-1 shadow-sm md:w-44 self-end" type="button">
@@ -501,15 +260,13 @@
 <!-- Dynamic Worker Quick Glance Card -->
 <div class="hidden mt-2 p-space-md rounded-xl bg-surface-container-low flex items-center justify-between" id="workerPreviewCard">
 <div class="flex items-center gap-space-md">
-<div class="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center font-bold text-headline-sm" id="workerAvatarInitials">
-                س
-              </div>
+<div class="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center font-bold text-headline-sm" id="workerAvatarInitials">—</div>
 <div class="flex flex-col">
 <div class="flex items-center gap-2">
-<span class="font-label-lg text-label-lg text-primary font-bold" id="workerNamePreview">سيتي رحمة</span>
-<span class="px-2 py-0.5 rounded-full bg-secondary-container text-secondary font-label-sm text-label-sm" id="workerNatPreview">إندونيسيا</span>
+<span class="font-label-lg text-label-lg text-primary font-bold" id="workerNamePreview">—</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-secondary font-label-sm text-label-sm" id="workerNatPreview">—</span>
 </div>
-<div class="text-label-sm font-label-sm text-outline" id="workerRoleIqama">الإقامة: 2481029482 • رعاية أطفال وطبخ</div>
+<div class="text-label-sm font-label-sm text-outline" id="workerRoleIqama">—</div>
 </div>
 </div>
 <div class="text-left font-label-sm text-label-sm text-secondary flex items-center gap-1">
