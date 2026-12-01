@@ -763,6 +763,7 @@ async function wfView(){
  box.querySelectorAll('[data-wst]').forEach(b=>b.onclick=()=>{window.__wst=b.dataset.wst;wfView()});
  box.querySelectorAll('[data-adv]').forEach(b=>b.onclick=async()=>{
   const nx=b.dataset.next,oid=b.dataset.adv,r0=ords.find(x=>String(x.id)===String(oid));
+  if(!r0.worker){alert('اختاري العاملة أولاً قبل نقل الطلب للمرحلة التالية');openPick(oid);return}
   if(nx==='delivery'){const nowL=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
    $('#wfModalBody').innerHTML=`<h2 class="font-headline-sm text-headline-sm text-primary mb-3">تسجيل التسليم — ${esc(r0.no)} · ${esc(r0.client)}</h2><label class="block text-label-md mb-1">وقت التسليم</label><input id="dlvAt" type="datetime-local" value="${nowL}" class="w-full px-3 py-2 mb-2 bg-surface-container-low rounded-lg"><label class="block text-label-md mb-1">مكان التسليم</label><input id="dlvPl" type="text" placeholder="مثال: مقر الشركة / منزل العميل" class="w-full px-3 py-2 mb-3 bg-surface-container-low rounded-lg"><button id="dlvOk" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-bold">تأكيد التسليم</button> <button id="wfClose" class="px-4 py-2 rounded-lg bg-surface-container">إلغاء</button>`;
    $('#wfModal').classList.remove('hidden');$('#wfClose').onclick=()=>$('#wfModal').classList.add('hidden');
@@ -786,9 +787,10 @@ async function wfView(){
   $('#wfModalBody').querySelectorAll('[data-wsel]').forEach(x=>x.onclick=async()=>{const r=await api('/api/orders/'+orderId,'PATCH',{worker:x.dataset.wsel,stage:'select'});if(r&&r.error){alert(r.error);return}$('#wfModal').classList.add('hidden');wfView()});
   $('#nwGo').onclick=async()=>{const nm=$('#nwName').value.trim();if(!nm)return alert('اكتبي اسم العاملة');
    const d={name:nm,nationality:$('#nwNat').value.trim(),job:$('#nwJob').value.trim(),age:+($('#nwAge').value||0)||'',salary:+($('#nwSal').value||0)||'',office:$('#nwOff').value.trim(),ref:'W-'+(Date.now()%100000),status:'reserved',avail:'recruit',source:'اختيار من طلب استقدام',created:TODAY,has_pdf:false};
-   const f=$('#nwCv').files[0];
-   if(f){if(f.size>5e6)return alert('الحد الأقصى 5MB');const dd=await new Promise(rs=>{const fr=new FileReader();fr.onload=()=>rs(fr.result.split(',')[1]);fr.readAsDataURL(f)});await api('/api/attachments','POST',{filename:f.name,type:f.type,data:dd,created:TODAY,source:'سيرة ذاتية — '+nm,worker:nm});d.has_pdf=true}
+   const f=$('#nwCv').files[0];let cvData=null;
+   if(f){if(f.size>5e6)return alert('الحد الأقصى 5MB');const dd=await new Promise(rs=>{const fr=new FileReader();fr.onload=()=>rs(fr.result.split(',')[1]);fr.readAsDataURL(f)});cvData={filename:f.name,type:f.type,data:dd,created:TODAY,source:'سيرة ذاتية — '+nm,worker:nm};d.has_pdf=true;d.cv_name=f.name}
    const wr=await api('/api/workers','POST',d);if(wr&&wr.error){alert(wr.error);return}
+   if(cvData&&wr&&wr.id)await api('/api/attachments','POST',{...cvData,worker_id:wr.id});
    const r=await api('/api/orders/'+orderId,'PATCH',{worker:nm,stage:'select'});if(r&&r.error){alert(r.error);return}
    $('#wfModal').classList.add('hidden');wfView()}};
  box.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>openPick(b.dataset.pick));
@@ -818,6 +820,7 @@ async function wfView(){
   $('#wfModal').classList.remove('hidden');$('#wfClose').onclick=()=>$('#wfModal').classList.add('hidden');
   $('#aoClient').onchange=e=>$('#aoNew').classList.toggle('hidden',e.target.value!=='__new');
   $('#aoGo').onclick=async()=>{
+   if($('#aoGo').disabled)return;$('#aoGo').disabled=true;setTimeout(()=>{const g=$('#aoGo');if(g)g.disabled=false},4000);
    let cn=$('#aoClient').value;
    if(cn==='__new'){cn=$('#aoName').value.trim();if(!cn)return alert('اكتبي اسم العميل');
     await api('/api/clients','POST',{name:cn,type:'فرد',idno:$('#aoIdno').value.trim(),phone:$('#aoPhone').value.trim(),city:$('#aoCity').value.trim(),status:'active',source:'موظف',dues:0,complaints:0,created:TODAY})}
