@@ -10,7 +10,17 @@ const list=(e,a)=>store.list(e,a);
 const crypto=require('node:crypto');
 const hashPw=(pw,salt=crypto.randomBytes(8).toString('hex'))=>salt+':'+crypto.scryptSync(String(pw),salt,32).toString('hex');
 const checkPw=(pw,h)=>{if(!h)return false;const [s,x]=h.split(':');return hashPw(pw,s)===h};
-const sessions=new Map();
+const genPw=()=>crypto.randomBytes(6).toString('base64url');
+const SESS_DAYS=7;
+const sessCache=new Map(); // كاش ثوانٍ قليلة فوق جلسات قاعدة البيانات
+async function getSess(req){if(process.env.AUTOLOGIN)return {id:0,name:'محمد الشمري',role:'المدير',login:'demo'};const m=/(?:^|; )sid=([a-f0-9]+)/.exec(req.headers.cookie||'');if(!m)return null;const t=m[1],c=sessCache.get(t);if(c&&c.until>Date.now())return c.sess;
+ const row=(await list('sessions',0)).find(s=>s.token===t);
+ if(!row||!row.exp||+row.exp<Date.now()){sessCache.delete(t);return null}
+ const sess={id:row.uid,name:row.name,role:row.role,login:row.login};sessCache.set(t,{sess,until:Date.now()+30000});return sess}
+async function saveSess(t,us){await store.insert('sessions',{token:t,uid:us.id,name:us.name,role:us.role,login:us.login,exp:Date.now()+SESS_DAYS*864e5,created:today()},today());sessCache.delete(t)}
+async function dropSess(t){const row=(await list('sessions',0)).find(s=>s.token===t);if(row)await store.archive(row._rid||row.id,'sessions');sessCache.delete(t)}
+async function dropUserSess(uid){for(const s of (await list('sessions',0)).filter(x=>String(x.uid)===String(uid))){await store.archive(s._rid||s.id,'sessions');sessCache.delete(s.token)}}
+const loginFails=new Map(); // حد محاولات الدخول: 5 محاولات ثم انتظار 10 دقائق
 const ROLES=['المدير','موظف استقدام','موظف إيجار','موارد بشرية','مبيعات','خدمة عملاء','موظف'];
 const DEFM=[[1,1,1,1,1,1],[1,1,1,0,1,1],[1,1,0,0,1,1],[1,0,1,0,1,1],[1,1,1,0,1,1],[1,1,1,0,0,0],[1,0,0,1,0,0],[1,0,0,0,0,0],[1,0,0,0,0,0]];
 let MC=null;const matrix=async()=>{if(MC&&Date.now()-MC.t<5000)return MC.m;const r=(await store.settings()).roles;MC={t:Date.now(),m:r?JSON.parse(r):DEFM};return MC.m};
@@ -42,7 +52,6 @@ const OPENREAD=new Set(['workers','orders','housing','complaints','rentals','mov
 const ENTPAGE={employees:'employees',policies:'hr-policies',leaves:'leaves',users:'users-permissions',evaluations:'performance',performance:'performance',movements:'worker-lifecycle',housing:'housing-workers',workers:'rental-workers',orders:'recruitment-workflow',rentals:'rental-contracts',clients:'clients',complaints:'complaints-disputes',packages:'payroll-packages',payments:'payroll-management',notes:'clients',attachments:'clients'}
 const PAGEMENU={'dashboard':0,'clients':1,'website-hub':1,'complaints-disputes':1,'recruitment-dashboard':2,'recruitment-workflow':2,'recruitment-import-export':2,'rental-dashboard':3,'rental-contracts':3,'payroll-management':3,'payroll-packages':3,'rental-workers':4,'accommodation-dashboard':5,'housing-workers':5,'worker-lifecycle':5,'hr-management':6,'rental-reports':7,'recruitment-reports':7,'users-permissions':8,'client-file':1,'performance':7,'hr-policies':6,'leaves':6,'my-leaves':6,'audit-log':6,'employees':6,'my-file':6};
 const MENUS_ALL=(role,M)=>Array.from({length:9},(_,i)=>can(role,i,M));
-const getSess=req=>{if(process.env.AUTOLOGIN)return {id:0,name:'محمد الشمري',role:'المدير',login:'demo'};const m=/(?:^|; )sid=([a-f0-9]+)/.exec(req.headers.cookie||'');return m&&sessions.get(m[1])};
 const strip=r=>{if(!r)return r;const {hash,_rid,...x}=r;return x};
 const today=()=>new Date().toISOString().slice(0,10);
 const ins=(e,d)=>store.insert(e,d,d.created||today());
@@ -85,6 +94,20 @@ async function checkExpiries(){
    const users=[...new Set(roleUsers(/إيجار|استقدام/).concat(mgrs))];
    await notify(users,'العاملة '+(h.name||'')+' في السكن منذ '+days+' يوم ('+(h.purpose||'')+') — تحتاج متابعة وتحريك ملفها ['+key+']','/housing-workers',key);
   }
+  // استحقاق الرواتب: من يوم دخول السكن (salary_start)، يتكرر نفس اليوم شهرياً، ولا يقف طالما العاملة في النظام. يوم >28 يتحول لليوم 1 (تعويض الشهور الناقصة).
+  {const month=TD.slice(0,7),dayN=+TD.slice(8,10);
+   const pays=await list('payments',0);
+   const paidThis=new Set(pays.filter(p=>String(p.month||'')===month).map(p=>String(p.worker||'')));
+   const dueDay=w=>{const s=String(w.salary_start||w.contract_start||w.arrival||w.created||'');const d=+s.slice(8,10);return (d>=1&&d<=28)?d:1};
+   const wUsers=[...new Set(roleUsers(/إيجار|استقدام/).concat(mgrs))];
+   for(const w of await list('workers',0)){
+    if(!(+w.salary>0))continue;
+    if(!w.salary_start&&!['rented','housed'].includes(w.status))continue;
+    if(paidThis.has(w.name))continue;
+    const dd=dueDay(w),kd='sal-'+(w._rid||w.id)+'-'+month;
+    if(dayN===dd)await notify(wUsers,'استحقاق راتب: راتب العاملة '+w.name+' ('+(+w.salary||0)+' ر.س) مستحق اليوم — سجليه من مسيرات الرواتب ['+kd+']','/payroll-management',kd);
+    else if(dayN>dd)await notify(wUsers,'راتب متأخر: راتب العاملة '+w.name+' ('+(+w.salary||0)+' ر.س) كان مستحقاً يوم '+dd+' من هذا الشهر ولم يُسجَّل ['+kd+'-late]','/payroll-management',kd+'-late');
+   }}
  }catch(e){console.log('reminders:',e.message)}
 }
 const logm=async(t,who,src,worker)=>ins('movements',{text:t,who:who||'النظام',source:src||'النظام',worker:worker||'',created:today()});
@@ -97,11 +120,13 @@ async function servePublicPage(res, page) {
  const name = (settings.brand_name || '').trim();
  if (!name) return send(res, 200, html, 'text/html');
  const escapedName = name.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
- const branded = html.replace(/الركائز البشرية|الركائز(?= في كل خطوة|<\/strong>)/g, () => escapedName);
+ let branded = html.replace(/الركائز البشرية|الحصان|الركائز(?= في كل خطوة|<\/strong>)/g, () => escapedName);
+ const swap=(from,key)=>{const v=String(settings[key]||'').trim();if(v)branded=branded.split(from).join(v)};
+ swap('info@alrkayzb2.com','brand_email');swap('966920016419','brand_whatsapp');swap('+966 920 016 419','brand_phone');swap('طريق عمر بن الخطاب، النقيلية، عنيزة 56247، المملكة العربية السعودية.','brand_address');swap('عنيزة، المملكة العربية السعودية','brand_address');
  return send(res, 200, branded.replace('</head>', '<meta name="brand-rendered" content="true"></head>'), 'text/html');
 }
 function serveStatic(res,base,rel){const r=path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[\/\\])+/,'');const ff=path.join(base,r);if(!ff.startsWith(base))return send(res,403,{error:'x'});fs.readFile(ff,(er,d)=>{if(er||d===undefined){if(!er&&d===undefined){}res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':types[path.extname(ff).toLowerCase()]||'application/octet-stream','cache-control':/\.(js|css|html)$/.test(ff)?'no-store':'public, max-age=3600'});res.end(d)})}
-async function toHousing(w,purpose,src){if(!(await list('housing',0)).some(h=>h.name===w.name))await ins('housing',{name:w.name,building:'سكن النرجس',room:'غرفة 1',capacity:4,purpose,entry:today(),days:0,cost:350,status:'in',source:src,created:today()});await upd(w.id,{status:'housed'});await logm('دخول '+w.name+' إلى السكن: '+purpose,null,src,w.name)}
+async function toHousing(w,purpose,src){if(!(await list('housing',0)).some(h=>h.name===w.name))await ins('housing',{name:w.name,building:'سكن النرجس',room:'غرفة 1',capacity:4,purpose,entry:today(),days:0,cost:350,status:'in',source:src,created:today()});await upd(w.id,w.salary_start?{status:'housed'}:{status:'housed',salary_start:today()});await logm('دخول '+w.name+' إلى السكن: '+purpose,null,src,w.name)}
 async function outHousing(w,status,why,src){for(const h of (await list('housing',0)).filter(h=>h.name===w.name))await store.archive(h.id,'housing');await upd(w.id,{status});await logm('خروج '+w.name+' من السكن: '+why,null,src,w.name)}
 const STAGES=['new','select','contract','visa','travel','arrival','delivery','warranty','done'];
 const leaveDayCount=(from,to,pol)=>{const a=new Date(String(from||'')+'T00:00:00Z'),z=new Date(String(to||'')+'T00:00:00Z');
@@ -116,6 +141,19 @@ async function leaveApprovers(){return (await list('users',0)).filter(u=>u.statu
 async function leaveOwnerUsers(name){const us=(await list('users',0)).filter(u=>u.name===name||u.employee===name).map(u=>u.name);return us.length?us:[name]}
 
 async function rules(e,id,before,b,isNew,sess){
+ if(e==='complaints'&&isNew){
+  const norm=p=>String(p||'').replace(/\D/g,'').slice(-9);
+  const cls=await list('clients',0);
+  let cl=cls.find(x=>String(x.name||'')===String(b.client||''))||(norm(b.phone)?cls.find(x=>norm(x.phone)===norm(b.phone)):null);
+  if(!cl&&String(b.new_client_name||'').trim()){
+   const nm=String(b.new_client_name).trim(),ph=String(b.new_client_phone||'').trim();
+   const cid=await store.insert('clients',{name:nm,type:'فرد',idno:'',phone:ph,city:'',assignee:sess?sess.name:'',status:'active',dues:0,complaints:0,source:'إضافة يدوية',created:today()},today());
+   cl={id:cid,name:nm,phone:ph};
+  }
+  if(!cl)throw new Error('اختاري عميلاً مسجلاً أو أضيفي عميلاً جديداً — لا تُحفظ الشكوى بدون عميل');
+  b.client=cl.name;if(!b.phone&&cl.phone)b.phone=cl.phone;
+  delete b.new_client_name;delete b.new_client_phone;
+ }
  if(e==='leaves'){
   const pols=await list('policies',0),findPol=c=>pols.find(x=>String(x.code||'')===String(c||''))||pols.find(x=>String(x.name||'')===String(c||''));
   if(isNew){
@@ -126,6 +164,7 @@ async function rules(e,id,before,b,isNew,sess){
    const days=leaveDayCount(b.from,b.to,p);if(!days)throw new Error('مدة الإجازة صفر — تحقق من التواريخ');
    b.type=p.code;b.type_name=p.name;b.policy_id=p._rid||p.id;b.days=days;b.pay_pct=p.pay_pct||'100%';b.status='pending';
    if(+p.days>0){const rem=await leaveBalance(b.employee,p);if(rem<=0)throw new Error('لا يوجد رصيد متبقٍ من '+p.name+' لهذا الموظف');}
+   if(+p.doc_required===1&&!b.attachment_data)throw new Error('«'+p.name+'» تتطلب رفع مستند — أرفقي المستند قبل إرسال الطلب');
    delete b.decided_by;delete b.decided_at;
    await notifyUsers(await leaveApprovers(),'طلب إجازة جديد من '+b.employee+' — '+p.name+' '+days+' أيام','/leaves');
   }else{
@@ -186,11 +225,16 @@ async function pruneActivity(){try{const cut=new Date(Date.now()-365*864e5).toIS
  if(n)console.log('أُرشف '+n+' حركة قديمة من سجل النشاط (أقدم من سنة)')}catch(e){}}
 
 const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://x');let u=url.pathname;
- const sess=getSess(req);const M=sess?await matrix():null;
- if(u==='/api/login'&&req.method==='POST'){const b=await body(req);const us=(await list('users',0)).find(x=>x.login===b.login);
-  if(!us||us.status==='disabled'||!checkPw(b.password,us.hash))return send(res,401,{error:'بيانات الدخول غير صحيحة'});
-  const t=crypto.randomBytes(24).toString('hex');sessions.set(t,{id:us.id,name:us.name,role:us.role,login:us.login});res.setHeader('set-cookie','sid='+t+'; Path=/; HttpOnly; SameSite=Lax');logAct({id:us.id,name:us.name,role:us.role,login:us.login},'login','users',us.name,'تسجيل دخول من '+(actIp(req)||'جهاز غير معروف'),req);return send(res,200,{ok:1})}
- if(u==='/api/logout'){const m=/sid=([a-f0-9]+)/.exec(req.headers.cookie||'');if(m)sessions.delete(m[1]);res.setHeader('set-cookie','sid=; Path=/; Max-Age=0');return send(res,200,{ok:1})}
+ const sess=await getSess(req);const M=sess?await matrix():null;
+ if(u==='/api/login'&&req.method==='POST'){const b=await body(req);
+  const fk=(actIp(req)||'?')+'|'+String((b&&b.login)||'').slice(0,80);const fr=loginFails.get(fk);
+  if(fr&&fr.until>Date.now())return send(res,429,{error:'محاولات كثيرة — جرّبي بعد '+Math.ceil((fr.until-Date.now())/60000)+' دقيقة'});
+  const us=(await list('users',0)).find(x=>x.login===b.login);
+  if(!us||us.status==='disabled'||!checkPw(b.password,us.hash)){const n=(fr?fr.n:0)+1;loginFails.set(fk,{n,until:n>=5?Date.now()+600000:0});return send(res,401,{error:'بيانات الدخول غير صحيحة'})}
+  loginFails.delete(fk);
+  for(const s of (await list('sessions',0)).filter(x=>!x.exp||+x.exp<Date.now())){try{await store.archive(s._rid||s.id,'sessions')}catch(e){}}
+  const t=crypto.randomBytes(24).toString('hex');await saveSess(t,us);res.setHeader('set-cookie','sid='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+(SESS_DAYS*86400)+((req.headers['x-forwarded-proto']==='https')?'; Secure':''));logAct({id:us.id,name:us.name,role:us.role,login:us.login},'login','users',us.name,'تسجيل دخول من '+(actIp(req)||'جهاز غير معروف'),req);return send(res,200,{ok:1,must_change:+us.must_change===1?1:0})}
+ if(u==='/api/logout'){const m=/sid=([a-f0-9]+)/.exec(req.headers.cookie||'');if(m)await dropSess(m[1]);res.setHeader('set-cookie','sid=; Path=/; Max-Age=0');return send(res,200,{ok:1})}
  if(u==='/login'){return fs.readFile(path.join(__dirname,'public','login.html'),(er,d)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(d)})}
  // ===== موقع العملاء: عام بلا تسجيل دخول =====
  if(u==='/api/chat')return site.handleChat(req,res,send);
@@ -209,9 +253,9 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   if(r){const c=cls.find(x=>x.name===r.client);if(!phOk(c))return send(res,404,{error:'رقم الطلب أو رقم الجوال غير صحيح'});
    return send(res,200,{kind:'عقد تأجير',no:r.no,stage_label:({active:'ساري',late:'متأخر السداد',ended:'منتهي'})[r.status]||r.status||'',worker:r.worker||'',end:r.end||'',steps:[]})}
   return send(res,404,{error:'رقم الطلب غير موجود'})}
- if(u==='/api/public/brand'){const s2=await store.settings();return send(res,200,{name:s2.brand_name||'',logo:s2.brand_logo||'',primary:s2.brand_primary||'',primary2:s2.brand_primary2||'',accent:s2.brand_accent||''})}
- if(u==='/api/public/available-now'){const ws=(await list('workers',0)).filter(w=>w.status==='متاحة فوري');return send(res,200,ws.map(w=>({name:w.name,nationality:w.nationality||'',job:w.job||'',age:w.age||'',salary:w.salary||''})))}
- if(u.startsWith('/api/site-signed/')){const j=site.checkSign(u.slice('/api/site-signed/'.length));if(!j)return send(res,403,{error:'الرابط منتهي أو غير صالح'});const f=await site.fileRec(j.b,j.p);if(!f)return send(res,404,{error:'الملف غير موجود'});res.writeHead(200,{'content-type':f.type||'application/octet-stream','cache-control':'private, no-store'});return res.end(Buffer.from(f.data,'base64'))}
+ if(u==='/api/public/brand'){const s2=await store.settings();return send(res,200,{name:s2.brand_name||'',logo:s2.brand_logo||'',primary:s2.brand_primary||'',primary2:s2.brand_primary2||'',accent:s2.brand_accent||'',email:s2.brand_email||'',phone:s2.brand_phone||'',whatsapp:s2.brand_whatsapp||'',address:s2.brand_address||''})}
+ if(u==='/api/public/available-now'){const ws=(await list('workers',0)).filter(w=>w.status==='متاحة فوري'||w.status==='housed'||(w.status==='available'&&w.avail!=='recruit'));return send(res,200,ws.map(w=>({name:w.name,nationality:w.nationality||'',job:w.job||'',age:w.age||'',salary:w.salary||''})))}
+ if(u.startsWith('/api/site-signed/')){const j=await site.checkSign(u.slice('/api/site-signed/'.length));if(!j)return send(res,403,{error:'الرابط منتهي أو غير صالح'});const f=await site.fileRec(j.b,j.p);if(!f)return send(res,404,{error:'الملف غير موجود'});res.writeHead(200,{'content-type':f.type||'application/octet-stream','cache-control':'private, no-store'});return res.end(Buffer.from(f.data,'base64'))}
  if(u.startsWith('/w-file/'))return site.handleFileGet(req,res,send,u,sess);
  if(u==='/api/site-db')return site.handleDb(req,res,send,sess);
  if(u==='/w'||u==='/w/'){res.writeHead(302,{location:'/w/index.html'});return res.end()}
@@ -240,7 +284,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
    if(meU){sess.name=meU.name;sess.login=meU.login;sess.role=meU.role}
    const pgs=await userPages(sess);
   const isEmp=!!(await list('employees',0)).find(e=>String(e.name||'')===String(sess.name||''));
-  return send(res,200,{id:sess.id,name:sess.name,role:sess.role,login:sess.login||'',photo:(meU&&meU.photo)||'',phone:(meU&&meU.phone)||'',siteRole:site.siteRole(sess),perm:MENUS_ALL(sess.role,M),pages:pgs?[...pgs]:null,emp:isEmp,staff:sess.role!=='المدير'})}
+  return send(res,200,{id:sess.id,name:sess.name,role:sess.role,login:sess.login||'',photo:(meU&&meU.photo)||'',phone:(meU&&meU.phone)||'',must_change:(meU&&+meU.must_change===1)?1:0,siteRole:site.siteRole(sess),perm:MENUS_ALL(sess.role,M),pages:pgs?[...pgs]:null,emp:isEmp,staff:sess.role!=='المدير'})}
  // ===== بروفايل المستخدم + التنبيهات + الصفحة الشخصية =====
  if(u==='/api/leave-balance'){const emp=url.searchParams.get('employee')||(sess&&sess.name)||'';const pols=(await list('policies',0)).filter(p=>+p.active!==0);
   const out=[];for(const p of pols)out.push({code:p.code,name:p.name,days:+p.days||0,remaining:await leaveBalance(emp,p),pay_pct:p.pay_pct||''});
@@ -253,7 +297,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   if(!login)return send(res,400,{error:'أدخل بريد أو جوال الدخول'});
   const pw=String(b.password||'').trim();if(pw.length<4)return send(res,400,{error:'كلمة المرور 4 أحرف على الأقل'});
   const us=await list('users',0);if(us.some(x=>String(x.login||'').toLowerCase()===login.toLowerCase()))return send(res,409,{error:'هذا الدخول مستخدم مسبقاً'});
-  const id=await store.insert('users',{name:nm,login,hash:hashPw(pw),role:'موظف',employee:nm,pages:['my-leaves'],status:'active',source:'الموظفون',created:today()},today());
+  const id=await store.insert('users',{name:nm,login,hash:hashPw(pw),role:'موظف',employee:nm,pages:['my-leaves'],status:'active',must_change:1,source:'الموظفون',created:today()},today());
   return send(res,200,{id})}
  if(u==='/api/staff'){const us=await list('users',0);return send(res,200,us.filter(x=>x.status!=='disabled').map(x=>({name:x.name,photo:x.photo||''})))}
  if(u==='/api/profile'){
@@ -268,10 +312,10 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
     if(!lg)return send(res,400,{error:'البريد أو الجوال مطلوب'});
     if((await list('users',0)).some(x=>String(x.id)!==String(meU.id)&&String(x.login||'').toLowerCase()===lg.toLowerCase()))return send(res,409,{error:'هذا البريد مستخدم لحساب آخر'});
     d.login=lg}
-   if(b.password){if(String(b.password).length<4)return send(res,400,{error:'الباسورد قصير'});d.hash=hashPw(b.password)}
+   if(b.password){if(String(b.password).length<4)return send(res,400,{error:'الباسورد قصير'});d.hash=hashPw(b.password);d.must_change=0}
    await upd(sess.id,d);
    if(d.name||d.login){if(d.name)sess.name=d.name;if(d.login)sess.login=d.login;
-    for(const[t,ss]of sessions)if(ss.id===sess.id)sessions.set(t,{...ss,name:sess.name,login:sess.login})}
+    for(const s of (await list('sessions',0)).filter(x=>String(x.uid)===String(sess.id))){try{await store.update(s._rid||s.id,{token:s.token,uid:s.uid,name:sess.name,role:s.role,login:sess.login,exp:s.exp,created:s.created})}catch(e){}sessCache.delete(s.token)}}
    return send(res,200,{ok:1})}
   const{hash:_h,_rid:_r,...pub}=meU;
   try{const acts=(await list('activity',0)).filter(a=>String(a.action||'')==='login'&&String(a.employee||'')===String(meU.name||''));acts.sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||'')));pub.last_login=acts.length?acts[0].ts:null}catch(e){pub.last_login=null}
@@ -381,7 +425,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
    if(b.photo!==undefined){d.photo=String(b.photo).slice(0,400000);if(sess.id)await upd(sess.id,{photo:d.photo})}
    if(b.password){if(String(b.password).length<4)return send(res,400,{error:'كلمة المرور 4 أحرف على الأقل'});
     if(!sess.id)return send(res,400,{error:'لا يوجد حساب دخول مرتبط بملفك'});
-    await upd(sess.id,{hash:hashPw(String(b.password))});logAct(sess,'edit','users',sess.name,'تغيير كلمة المرور من صفحة ملفي',req)}
+    await upd(sess.id,{hash:hashPw(String(b.password)),must_change:0});logAct(sess,'edit','users',sess.name,'تغيير كلمة المرور من صفحة ملفي',req)}
    const EDIT=['phone','email','birth','address','emergency','idno'];
    const asked=EDIT.filter(k=>b[k]!==undefined);
    if(asked.length&&!allow)return send(res,403,{error:'الموارد البشرية لم تسمح لك باستكمال ملفك بعد — هذه الحقول تُعدّل من عندهم'});
@@ -392,7 +436,6 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
    return send(res,200,{ok:1,emp:strip(e2),docs:ds,pct:filePct(e2,ds),allow_self:+e2.allow_self===1})}
   if(u==='/api/my-file/doc'&&req.method==='POST'){
    const e=await empByName(sess.name);if(!e)return send(res,404,{error:'لا يوجد ملف موظف مرتبط بحسابك'});
-   if(+e.allow_self!==1)return send(res,403,{error:'الموارد البشرية لم تسمح لك برفع المستندات بعد'});
    const b=await body(req),kind=String(b.kind||'');if(DOC_KINDS.indexOf(kind)<0)return send(res,400,{error:'نوع المستند غير معروف'});
    const data=String(b.data||'');if(!data)return send(res,400,{error:'لم يتم اختيار ملف'});
    if(data.length>5.6*1024*1024)return send(res,400,{error:'حجم المستند أكبر من 4 ميجابايت'});
@@ -449,9 +492,9 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   if(p[2]==='export.csv'){let rows=await list(e,0);const ids=url.searchParams.get('ids');if(ids)rows=rows.filter(r=>ids.split(',').includes(String(r.id)));const cols=(url.searchParams.get('cols')||'').split(',').filter(Boolean).map(c=>c.split(':'));const cs=cols.length?cols:Object.keys(rows[0]||{}).map(k=>[k,k]);
    res.writeHead(200,{'content-type':'text/csv; charset=utf-8','content-disposition':`attachment; filename="${e}.csv"`});return res.end('﻿'+[cs.map(c=>c[1]).join(','),...rows.map(r=>cs.map(c=>'"'+String(r[c[0]]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n'))}
   if(req.method==='GET'&&!p[2]){let rs=(await list(e,url.searchParams.get('archived')==='1'?1:0)).map(strip);if(sess&&e==='leaves'&&!(await canApproveLeaves(sess)))rs=rs.filter(r=>String(r.employee||'')===String(sess.name||''));if(sess&&sess.role==='موظف'&&e==='policies')rs=rs.filter(r=>+r.active!==0);rs=rs.map(r=>e==='attachments'?{...r,data:undefined}:r);if(sess&&sess.role!=='المدير'&&['orders','clients','complaints','rentals','movements'].includes(e))rs=rs.map(r=>r.assignee&&r.assignee!==sess.name?{...r,assignee:''}:r);return send(res,200,rs)}
-  if(req.method==='POST'&&!p[2]){const b=await body(req);b.created=b.created||today();if(sess&&e==='leaves'&&!(await canApproveLeaves(sess))){b.employee=sess.name;b.status='pending';}if(sess&&['orders','rentals','clients','complaints'].includes(e))b.assignee=sess.name;if(e==='users'){if(b.password){b.hash=hashPw(b.password);delete b.password}else b.hash=hashPw('1234')}await rules(e,0,null,b,true,sess);const nid=await store.insert(e,b,b.created||'');logAct(sess,'create',e,actRec(e,b),'إضافة '+actRec(e,b),req);return send(res,200,{id:nid})}
+  if(req.method==='POST'&&!p[2]){const b=await body(req);b.created=b.created||today();if(sess&&e==='leaves'&&!(await canApproveLeaves(sess))){b.employee=sess.name;b.status='pending';}if(sess&&['orders','rentals','clients','complaints'].includes(e))b.assignee=sess.name;let genPwOut='';if(e==='users'){b.must_change=1;if(b.password){b.hash=hashPw(b.password);delete b.password}else{genPwOut=genPw();b.hash=hashPw(genPwOut)}}await rules(e,0,null,b,true,sess);const nid=await store.insert(e,b,b.created||'');logAct(sess,'create',e,actRec(e,b),'إضافة '+actRec(e,b),req);return send(res,200,{id:nid,...(genPwOut?{generated_password:genPwOut,password_note:'كلمة مرور مؤقتة تظهر مرة واحدة — انقليها للموظف ليغيّرها عند أول دخول'}:{})})}
   if(req.method==='POST'&&p[3]==='archive'){const bfr=await store.get(+p[2]);await store.archive(+p[2],e);logAct(sess,'archive',e,actRec(e,bfr),'أرشفة '+actRec(e,bfr),req);return send(res,200,{ok:1})}
-  if(req.method==='PATCH'){const b=await body(req);const before=await store.get(+p[2]);if(!before)return send(res,404,{error:'not found'});if(sess&&e==='leaves'&&!(await canApproveLeaves(sess))){if(String(before.employee||'')!==String(sess.name||''))return send(res,403,{error:'غير مصرح'});if(b.status!=='cancelled')return send(res,403,{error:'غير مصرح'});}if(e==='users'&&b.password){b.hash=hashPw(b.password);delete b.password}const {id:_i,...bd}=before;await rules(e,+p[2],bd,b,false,sess);delete b.replace_worker;await upd(+p[2],b);{const ACTN=(e==='leaves'&&b.status==='approved')?'approve':((e==='leaves'&&b.status==='rejected')?'reject':'edit');const recLbl=(e==='leaves')?((before.type_name||before.type||'إجازة')+' — '+(before.employee||'')):actRec(e,before);const dtl=ACTN==='approve'?('قبول طلب إجازة '+(before.employee||'')):ACTN==='reject'?('رفض طلب إجازة '+(before.employee||'')):('تعديل '+recLbl+': '+actFields(b));logAct(sess,ACTN,e,recLbl,dtl,req)}return send(res,200,{ok:1})}
+  if(req.method==='PATCH'){const b=await body(req);const before=await store.get(+p[2]);if(!before)return send(res,404,{error:'not found'});if(sess&&e==='leaves'&&!(await canApproveLeaves(sess))){if(String(before.employee||'')!==String(sess.name||''))return send(res,403,{error:'غير مصرح'});if(b.status!=='cancelled')return send(res,403,{error:'غير مصرح'});}const pwReset=!!(e==='users'&&b.password);if(pwReset){b.hash=hashPw(b.password);b.must_change=1;delete b.password}const {id:_i,...bd}=before;await rules(e,+p[2],bd,b,false,sess);delete b.replace_worker;await upd(+p[2],b);if(e==='users'&&(b.status==='disabled'||pwReset))await dropUserSess(+p[2]);{const ACTN=(e==='leaves'&&b.status==='approved')?'approve':((e==='leaves'&&b.status==='rejected')?'reject':'edit');const recLbl=(e==='leaves')?((before.type_name||before.type||'إجازة')+' — '+(before.employee||'')):actRec(e,before);const dtl=ACTN==='approve'?('قبول طلب إجازة '+(before.employee||'')):ACTN==='reject'?('رفض طلب إجازة '+(before.employee||'')):('تعديل '+recLbl+': '+actFields(b));logAct(sess,ACTN,e,recLbl,dtl,req)}return send(res,200,{ok:1})}
   return send(res,404,{error:'not found'})}
  if(!u.startsWith('/api/')&&!u.startsWith('/static/')&&req.method==='GET'&&sess){const sl=(u==='/'?'dashboard':u.slice(1).replace(/[^a-z-]/g,''));if(PAGEMENU[sl]!==undefined)logOpen(sess,sl,req)}
  if(u==='/')u='/dashboard';
@@ -462,7 +505,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
 
 (async()=>{try{await store.init();if(site.backfill)site.backfill().catch(e=>console.log('backfill:',e.message));
  if(!(await store.count())){
-  if(process.env.SEED_DEMO!=='true'){await store.bulk([['users',{name:'المدير',login:'admin@alhassan.sa',role:'المدير',employee:'المدير',status:'active',source:'النظام',created:today(),hash:hashPw('1234')}]]);console.log('أنشئ مستخدم المدير admin@alhassan.sa / 1234')}
+  if(process.env.SEED_DEMO!=='true'){const apw=genPw();await store.bulk([['users',{name:'المدير',login:'admin@alhassan.sa',role:'المدير',employee:'المدير',status:'active',must_change:1,source:'النظام',created:today(),hash:hashPw(apw)}]]);console.log('أنشئ مستخدم المدير admin@alhassan.sa بكلمة مرور مؤقتة: '+apw+' — تظهر هنا مرة واحدة، غيّريها فور الدخول')}
   else{const rows=[];for(const [e,l] of Object.entries(seedAll))for(const r of l)rows.push([e,r,r.created||'']);await store.bulk(rows)}}
  if(!(await list('policies',0)).length){
   const POLS=[['إجازة سنوية','annual',21,'100%','رصيد 21 يوماً سنوياً بأجر كامل، ويزيد إلى 30 يوماً بعد إتمام 5 سنوات خدمة. تحتاج موافقة المدير.','نظام العمل م.109',1,0],
@@ -479,9 +522,10 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   for(const [name,code,days,pct,desc,ref,weekend,doc] of POLS)await store.insert('policies',{name,code,days,pay_pct:pct,desc,ref,weekend,doc_required:doc,active:1,source:'النظام',created:today()},today());
   console.log('أُنشئت 11 سياسة إجازة افتراضية')}
  const usL=await list('users',0),adm=usL.find(u=>u.login==='admin@alhassan.sa');
- if(!adm){await store.insert('users',{name:'المدير',login:'admin@alhassan.sa',role:'المدير',employee:'المدير',status:'active',source:'النظام',created:today(),hash:hashPw('1234')},today());console.log('أنشئ مستخدم المدير admin@alhassan.sa / 1234')}
- else if(process.env.ADMIN_RESET==='1'){await upd(adm.id,{hash:hashPw('1234')});console.log('أعيد تعيين باسورد المدير إلى 1234')}
- for(const u of await list('users',0)){if(!u.hash)await upd(u.id,{hash:hashPw('1234')})}
+ if(!adm){const apw2=genPw();await store.insert('users',{name:'المدير',login:'admin@alhassan.sa',role:'المدير',employee:'المدير',status:'active',must_change:1,source:'النظام',created:today(),hash:hashPw(apw2)},today());console.log('أنشئ مستخدم المدير admin@alhassan.sa بكلمة مرور مؤقتة: '+apw2+' — تظهر هنا مرة واحدة، غيّريها فور الدخول')}
+ else if(process.env.ADMIN_RESET==='1'){const apw3=genPw();await upd(adm.id,{hash:hashPw(apw3),must_change:1});console.log('أعيد تعيين باسورد المدير. كلمة المرور المؤقتة: '+apw3+' — تظهر هنا مرة واحدة')}
+ for(const u of await list('users',0)){if(!u.hash){const bpw=genPw();await upd(u.id,{hash:hashPw(bpw),must_change:1});console.log('كلمة مرور مؤقتة للمستخدم '+(u.login||u.name)+': '+bpw)}}
+ {const hAll=await list('housing',0);for(const w of await list('workers',0)){if(!w.salary_start&&w.status==='housed'){const hh=hAll.find(x=>x.name===w.name);if(hh&&hh.entry)await upd(w.id,{salary_start:hh.entry})}}}
  server.listen(process.env.PORT||3000,()=>console.log('up ('+store.name+') http://localhost:'+(process.env.PORT||3000)));
  checkExpiries();setInterval(checkExpiries,6*3600*1000);
  pruneActivity();setInterval(pruneActivity,24*3600*1000);

@@ -2,6 +2,7 @@
 // تستخدمها نقاط الاستقبال العامة في siteapi.js وسكربت الاستيراد لمرة واحدة import-site.js
 // التوزيع على الموظفين: بالتناوب العادل (round-robin) مع تفضيل موظفي القسم المختص، وتحديث أي طلبات قديمة بلا مسؤول.
 module.exports=function(store,list,today){
+ const normPhone=p=>String(p||'').replace(/\D/g,'').slice(-9);
  const strip=o=>{const{id:_i,_rid:_r,...x}=o;return x};
  async function pickAssignee(kind){
   try{
@@ -24,7 +25,8 @@ module.exports=function(store,list,today){
   const note=(rent?'طلب تأجير من الموقع. ':'')+(q.notes||'');
   const picked=await pickAssignee(rent?'rent':'rec');const asg=picked?picked.name:'';
   const clients=await list('clients',0);
-  let c=clients.find(x=>x.phone&&x.phone===phone);
+  const nq=normPhone(phone);
+  let c=clients.find(x=>normPhone(x.phone)&&normPhone(x.phone)===nq);
   if(!c){const d={name,type:'فرد',idno:'',phone,city:'',assignee:asg,status:'pending',dues:0,complaints:0,source:'الموقع',site_id:sid,site_note:note,created:today()};await store.insert('clients',d,d.created)}
   else if(!c.assignee&&asg)await store.update(c.id,{...strip(c),assignee:asg});
   const sreqs=await list('site_requests',0);const srow=sreqs.find(r=>String(r.id)===sid);if(srow&&picked)await store.update(srow._rid||srow.id,{...strip(srow),assignee:String(picked.uid)});
@@ -35,11 +37,17 @@ module.exports=function(store,list,today){
  async function ingestComplaint(q){
   const sid=String(q.id);
   const clients=await list('clients',0);
-  const cl=clients.find(x=>x.phone&&x.phone===String(q.phone||'').trim());
+  const nq=normPhone(q.phone);
   const p=await pickAssignee('cmp');const asg=p?p.name:'';
-  await store.insert('complaints',{no:sid,client:cl?cl.name:String(q.phone||''),phone:String(q.phone||''),subject:String(q.complaint_text||''),status:'new',assignee:asg,source:'الموقع',site_id:sid,created:today()},today());
+  let cl=clients.find(x=>normPhone(x.phone)&&normPhone(x.phone)===nq);
+  if(!cl){
+   const nm='عميل الموقع '+String(q.phone||'').trim();
+   const d={name:nm,type:'فرد',idno:'',phone:String(q.phone||'').trim(),city:'',assignee:asg,status:'pending',dues:0,complaints:0,source:'الموقع',site_id:'cmp-'+sid,created:today()};
+   const cid=await store.insert('clients',d,d.created);cl={id:cid,...d};
+  }
+  await store.insert('complaints',{no:sid,client:cl.name,phone:String(q.phone||''),subject:String(q.complaint_text||''),status:'new',assignee:asg,source:'الموقع',site_id:sid,created:today()},today());
   const scs=await list('site_complaints',0);const srow=scs.find(r=>String(r.id)===sid);if(srow&&p)await store.update(srow._rid||srow.id,{...strip(srow),assignee:String(p.uid)});
-  if(p)await notify(p,'شكوى جديدة من الموقع اتسندت لك: '+(cl?cl.name:q.phone),'/site-admin/complaints.html');
+  if(p)await notify(p,'شكوى جديدة من الموقع اتسندت لك: '+cl.name,'/site-admin/complaints.html');
  }
  // معالجة الطلبات القديمة التي وصلت قبل تفعيل التوزيع وبقيت بلا مسؤول
  async function backfill(){

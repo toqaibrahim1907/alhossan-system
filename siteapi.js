@@ -2,16 +2,18 @@
 // وبتسجيل دخول النظام. لا اتصال بـ Supabase القديم ولا بمفاتيح خارجية من المتصفح.
 const crypto=require('node:crypto');
 const SITEROLE={'المدير':'super_admin','موارد بشرية':'workers_manager','موظف استقدام':'admin','موظف إيجار':'requests_manager','مبيعات':'requests_manager','خدمة عملاء':'requests_manager'};
-const SIGN_SECRET=crypto.randomBytes(24); // روابط السير الموقّعة قصيرة العمر (ثوانٍ/دقائق)، تبطل بإعادة التشغيل
-const CHAT_PROMPT=`أنت مساعد خدمة العملاء الرسمي لشركة الاستقدام صاحبة هذا الموقع في السعودية. أجب بالعربية الواضحة والمختصرة، وبلهجة ودودة. استخدم الحقائق التالية فقط ولا تخترع معلومة أو سعرًا:
-البريد: info@alrkayzb2.com.
-أرقام خدمة العملاء والواتساب: رهام +966565914447، راضي +966506207444، مها +966559720444، خلود +966554834447، سليمان +966573994447، أذاد +966537914445، نوف +966556535444، أشواق +966573694447، وجدان +966573904447، أنفال +966579224447.
-أسعار التأجير الشهرية الظاهرة: كينيا 1800 ريال، بوروندي 1800 ريال، بنغلاديش 2200 ريال، إثيوبيا 1800 ريال، أوغندا 1800 ريال، إندونيسيا 3200 ريال. لا توجد بيانات مؤكدة عن إجمالي الشهرين أو الثلاثة.
-أسعار الاستقدام الظاهرة: بنغلاديش 6999 ريال، كينيا 5599 ريال، أوغندا 4499 ريال، سريلانكا 14499 ريال.
-عند عرض عدة أسعار، اجعل كل جنسية وسعر في سطر مستقل. إذا سأل العميل عن شكوى، وجّهه إلى زر «تقديم شكوى» في واجهة الموقع، حيث يجمع النظام وصف الشكوى ورقم الهاتف ويحفظها للإدارة. لا تدّع تسجيل شكوى بنفسك. إذا لم تعرف الإجابة، قل ذلك ووجّه العميل لخدمة العملاء.`;
-
 module.exports=function(ctx0){
  const {store,list,today,send,can}=ctx0;
+ let SIGN_SECRET=null; // يُحفظ في إعدادات النظام حتى لا تبطل الروابط الموقّعة مع إعادة التشغيل
+ async function signSecret(){if(SIGN_SECRET)return SIGN_SECRET;const s=await store.settings();if(s.sign_secret){SIGN_SECRET=s.sign_secret}else{SIGN_SECRET=crypto.randomBytes(24).toString('hex');try{await store.setSetting('sign_secret',SIGN_SECRET)}catch(e){}}return SIGN_SECRET}
+ async function buildChatPrompt(){
+  const s=await store.settings();const brand=(s.brand_name||'').trim()||'الشركة';
+  const contact=[];if((s.brand_phone||'').trim())contact.push('هاتف خدمة العملاء: '+s.brand_phone.trim());if((s.brand_whatsapp||'').trim())contact.push('واتساب خدمة العملاء: +'+String(s.brand_whatsapp).replace(/\D/g,''));if((s.brand_email||'').trim())contact.push('البريد: '+s.brand_email.trim());
+  let pkgLine='';try{const pk=await list('packages',0);if(pk.length)pkgLine='باقات التأجير الحالية: '+pk.map(p=>p.name+' — '+p.days+' يوم بسعر '+p.price+' ريال').join('، ')+'.'}catch(e){}
+  return `أنت مساعد خدمة العملاء الرسمي لـ${brand} لخدمات الاستقدام وتأجير العمالة المنزلية في السعودية. أجب بالعربية الواضحة والمختصرة، وبلهجة ودودة. استخدم الحقائق التالية فقط ولا تخترع معلومة أو سعرًا:
+${contact.length?contact.join('\n'):'لا توجد بيانات تواصل مسجّلة بعد — وجّه العميل إلى صفحة «تواصل معنا» في الموقع.'}
+${pkgLine||'لا توجد أسعار مسجّلة حاليًا — وجّه العميل لخدمة العملاء للسؤال عن الأسعار.'}
+عند عرض عدة أسعار، اجعل كل باقة وسعرها في سطر مستقل. إذا سأل العميل عن شكوى، وجّهه إلى زر «تقديم شكوى» في واجهة الموقع، حيث يجمع النظام وصف الشكوى ورقم الهاتف ويحفظها للإدارة. لا تدّع تسجيل شكوى بنفسك. إذا لم تعرف الإجابة، قل ذلك ووجّه العميل لخدمة العملاء.`}
  const ingest=require('./siteingest')(store,list,today);
  const ENT={workers:'site_workers',customer_requests:'site_requests',customer_complaints:'site_complaints',site_content:'site_content'};
  const WORKER_PUBLIC_COLS=['ref','name','photo_path','nationality','profession','service','availability','age','experience','total_recruitment_cost','languages','skills'];
@@ -24,8 +26,8 @@ module.exports=function(ctx0){
  async function getContent(){const all=await list('site_content',0);return all.find(r=>r.slot===1)||null}
  async function putContent(body){const ex=await getContent();const row={...body,slot:1};if(ex)await store.update(ex.id,{...(()=>{const{id:i,...x}=ex;return x})(),...row});else await store.insert('site_content',{...row,created:today()},today())}
  async function fileRec(bucket,p){const all=await list('site_files',0);return all.find(f=>f.bucket===bucket&&f.path===p)||null}
- function signUrl(bucket,p,secs,req){const e=Date.now()+Math.min(Math.max(+secs||60,10),3600)*1000;const payload=Buffer.from(JSON.stringify({b:bucket,p,e})).toString('base64url');const sig=crypto.createHmac('sha256',SIGN_SECRET).update(payload).digest('base64url');const proto=req.headers['x-forwarded-proto']||'http';const base=(process.env.PUBLIC_BASE_URL||'').replace(/\/+$/,'')||(proto+'://'+req.headers.host);return base+'/api/site-signed/'+payload+'.'+sig}
- function checkSign(token){const m=/^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(token||'');if(!m)return null;const sig=crypto.createHmac('sha256',SIGN_SECRET).update(m[1]).digest('base64url');if(sig!==m[2])return null;try{const j=JSON.parse(Buffer.from(m[1],'base64url').toString());if(!j.e||j.e<Date.now())return null;return j}catch(e){return null}}
+ function signUrl(bucket,p,secs,req){return signSecret().then(secret=>{const e=Date.now()+Math.min(Math.max(+secs||60,10),3600)*1000;const payload=Buffer.from(JSON.stringify({b:bucket,p,e})).toString('base64url');const sig=crypto.createHmac('sha256',secret).update(payload).digest('base64url');const proto=req.headers['x-forwarded-proto']||'http';const base=(process.env.PUBLIC_BASE_URL||'').replace(/\/+$/,'')||(proto+'://'+req.headers.host);return base+'/api/site-signed/'+payload+'.'+sig})}
+ function checkSign(token){return signSecret().then(secret=>{const m=/^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(token||'');if(!m)return null;const sig=crypto.createHmac('sha256',secret).update(m[1]).digest('base64url');if(sig!==m[2])return null;try{const j=JSON.parse(Buffer.from(m[1],'base64url').toString());if(!j.e||j.e<Date.now())return null;return j}catch(e){return null}})}
  function project(row,cols){if(!cols||cols==='*')return row;const o={};for(const c of String(cols).split(',').map(x=>x.trim()).filter(Boolean))o[c]=row[c];return o}
  function applyOps(rows,{filters,order}){let out=rows;for(const f of filters||[])out=out.filter(r=>String(r[f.col])===String(f.val));if(order&&order.col)out=out.slice().sort((a,b)=>String(a[order.col]??'')<String(b[order.col]??'')?(order.ascending?-1:1):(order.ascending?1:-1));return out}
  async function usersAsStaff(){const us=await list('users',0);return us.map(u=>({user_id:String(u.id),full_name:u.name,role:SITEROLE[u.role]||'admin',sys_role:u.role,active:u.status!=='disabled',created_at:u.created||''}))}
@@ -48,7 +50,7 @@ module.exports=function(ctx0){
    const {bucket,path,secs}=st.body||{};
    if(!canReadFile(sr,bucket,path))return send(res,403,{error:'غير مصرح'});
    if(!await fileRec(bucket,path))return send(res,404,{error:'الملف غير موجود'});
-   return send(res,200,{data:{signedUrl:signUrl(bucket,path,secs,req)}});
+   return send(res,200,{data:{signedUrl:await signUrl(bucket,path,secs,req)}});
   }
   if(t==='__file'&&st.op==='delete'){
    const {bucket,paths}=st.body||{};
@@ -195,7 +197,8 @@ module.exports=function(ctx0){
   if(clean.some(m=>!['user','assistant'].includes(m.role)||!m.content||m.content.length>1200)||!clean.some(m=>m.role==='user'))return send(res,400,{error:'invalid_messages'});
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),25000);
   try{
-   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json','User-Agent':'rakaez-support-chat/1.0'},body:JSON.stringify({model:process.env.GROQ_MODEL||'openai/gpt-oss-120b',messages:[{role:'system',content:CHAT_PROMPT},...clean],temperature:0.35,max_completion_tokens:400}),signal:controller.signal});
+   const sysPrompt=await buildChatPrompt();
+   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json','User-Agent':'alhassan-support-chat/1.0'},body:JSON.stringify({model:process.env.GROQ_MODEL||'openai/gpt-oss-120b',messages:[{role:'system',content:sysPrompt},...clean],temperature:0.35,max_completion_tokens:400}),signal:controller.signal});
    if(!response.ok){console.error('Groq API returned',response.status);return send(res,502,{error:'assistant_unavailable'})}
    const result=await response.json();const reply=result.choices&&result.choices[0]&&result.choices[0].message&&String(result.choices[0].message.content||'').trim();
    if(!reply)return send(res,502,{error:'empty_reply'});
@@ -211,9 +214,10 @@ module.exports=function(ctx0){
   try{
    let placeId=process.env.GOOGLE_PLACE_ID,placeName='';
    if(!placeId){
-    const search=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{...headers,'X-Goog-FieldMask':'places.id,places.displayName'},body:JSON.stringify({textQuery:'شركة الركائز البشرية للاستقدام، عنيزة، السعودية',languageCode:'ar',pageSize:3})});
+    const brand=((await store.settings()).brand_name||'').trim()||'الحصان';const brandWord=brand.split(/\s+/)[0];
+    const search=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{...headers,'X-Goog-FieldMask':'places.id,places.displayName'},body:JSON.stringify({textQuery:brand+' للاستقدام، السعودية',languageCode:'ar',pageSize:3})});
     if(!search.ok)return send(res,502,{error:'reviews_unavailable'});
-    const results=await search.json();const place=(results.places||[]).find(x=>(x.displayName&&x.displayName.text||'').includes('الركائز البشرية'));
+    const results=await search.json();const place=(results.places||[]).find(x=>(x.displayName&&x.displayName.text||'').includes(brandWord))||(results.places||[])[0];
     if(!place||!place.id)return send(res,404,{error:'company_place_not_found'});
     placeId=place.id;placeName=place.displayName&&place.displayName.text||'';
    }
@@ -237,7 +241,7 @@ module.exports=function(ctx0){
     const parts=cvPath.split('/');
     if(!cvPath||cvPath.length>900||!cvPath.toLowerCase().endsWith('.pdf')||parts.some(p=>!p||p==='.'||p==='..')||!fileName.toLowerCase().endsWith('.pdf'))return send(res,400,{error:'invalid_pdf_reference'});
     if(!await fileRec('worker-cvs',cvPath))return send(res,404,{error:'private_cv_sign_failed'});
-    const absoluteSignedUrl=signUrl('worker-cvs',cvPath,600,req);
+    const absoluteSignedUrl=await signUrl('worker-cvs',cvPath,600,req);
     const started=await callExtraction('/v1/jobs',{method:'POST',body:JSON.stringify({signed_url:absoluteSignedUrl,file_name:fileName,requested_by:String(sess.id)})});
     if(!started.response.ok||!started.payload.job_id){const status=started.response.status===429?429:502;return send(res,status,{error:started.response.status===429?'extraction_service_busy':'extraction_service_unavailable'})}
     return send(res,202,{job_id:started.payload.job_id,status:started.payload.status||'queued'});
