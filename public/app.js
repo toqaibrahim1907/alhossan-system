@@ -27,9 +27,18 @@ if(gs){let dd=null,tm=null;
   show(L)}catch(e){}},250)});
  gs.addEventListener('keydown',e=>{if(e.key==='Enter'&&gs.value.trim()){location.href='/clients?q='+encodeURIComponent(gs.value.trim())}});
  document.addEventListener('click',e=>{if(dd&&!dd.contains(e.target)&&e.target!==gs)close()});}
-// ---- live sidebar badges
+// ---- منع وميض بيانات العرض التجريبية: الصفحات التي تحتوي نماذج ثابتة تُخفى حتى ينتهي تحميل بياناتها الحقيقية
+(function(){const PGS=['/payroll-management','/rental-contracts','/worker-lifecycle'];
+ if(PGS.indexOf(location.pathname)<0)return;
+ const st=document.createElement('style');st.textContent='main.sbooting{visibility:hidden}';document.head.appendChild(st);
+ const m=document.querySelector('main');if(!m)return;m.classList.add('sbooting');
+ let done=false;window.__bootReady=function(){if(done)return;done=true;m.classList.remove('sbooting')};
+ setTimeout(window.__bootReady,3000);
+})();
+// ---- live sidebar badges (تُخفى أرقام النموذج الثابتة فوراً حتى تصل الأرقام الحقيقية)
+document.querySelectorAll('#sidebar a span.rounded-full').forEach(s=>{s.style.display='none'});
 setTimeout(async()=>{try{const[w,o,cm]=await Promise.all([G('workers'),G('orders'),G('complaints')]);
- const b=(p,t)=>{const a=document.querySelector('a[data-path="'+p+'"] span.rounded-full');if(a)a.textContent=t};
+ const b=(p,t)=>{const a=document.querySelector('a[data-path="'+p+'"] span.rounded-full');if(a){a.textContent=t;a.style.display=''}};
  b('rental-workers',w.length);b('recruitment-workflow',o.filter(x=>!['delivery','warranty'].includes(x.stage)).length);
  b('complaints-disputes',cm.filter(x=>x.status!=='closed'&&x.status!=='مغلقة').length+' جديدة')}catch(e){}},800);
 
@@ -414,8 +423,8 @@ const sendJ=(u,m,b)=>fetch(u,{method:m,headers:{'content-type':'application/json
 function fillRow(tpl,vals){const tr=tpl.cloneNode(true);const w=document.createTreeWalker(tr,NodeFilter.SHOW_TEXT);const ns=[];let n;while(n=w.nextNode()){if(!n.nodeValue.trim())continue;if(n.parentElement.classList.contains('material-symbols-outlined'))continue;ns.push(n)}
  Object.entries(vals).forEach(([i,v])=>{if(ns[i])ns[i].nodeValue=v});return tr}
 const SN=['جديد','اختيار عاملة','التعاقد','التأشيرة','السفر','الوصول','التسليم','فترة الضمان','مكتمل'],SK=['new','select','contract','visa','travel','arrival','delivery','warranty','done'];
-if(location.pathname==='/rental-contracts'){setTimeout(async()=>{const rs=await G('rentals');const td=TD,st=r=>r.status==='ended'?'completed':r.status==='late'?'overdue':(r.end&&r.end<td)?'overdue':(r.status==='ending'||(r.end&&r.end<new Date(Date.now()+7*864e5).toISOString().slice(0,10)))?'expiring':'active';
- const c={all:rs.length};rs.forEach(r=>c[st(r)]=(c[st(r)]||0)+1);document.querySelectorAll('.filter-tab').forEach(b=>{b.innerHTML=b.innerHTML.replace(/\(\d+\)/,'('+(c[b.dataset.filter]||0)+')')})},400)}
+if(location.pathname==='/rental-contracts'){setTimeout(async()=>{const [rs,ws0]=await Promise.all([G('rentals'),G('workers').catch(()=>[])]);const td=TD,st=r=>r.status==='ended'?'completed':r.status==='late'?'overdue':(r.end&&r.end<td)?'overdue':(r.status==='ending'||(r.end&&r.end<new Date(Date.now()+7*864e5).toISOString().slice(0,10)))?'expiring':'active';
+ const c={all:rs.length};rs.forEach(r=>c[st(r)]=(c[st(r)]||0)+1);document.querySelectorAll('.filter-tab').forEach(b=>{b.innerHTML=b.innerHTML.replace(/\(\d+\)/,'('+(c[b.dataset.filter]||0)+')')});const actW=ws0.filter(w=>['rented','housed','available'].includes(w.status));const rentW=ws0.filter(w=>w.status==='rented').length;const occ=actW.length?Math.round(rentW/actW.length*100):0;setT('نسبة الإشغال الكلية: 94%','نسبة الإشغال الكلية: '+occ+'%');if(window.__bootReady)window.__bootReady()},400)}
 
 if(location.pathname==='/worker-lifecycle'){(async()=>{
  const [hs,ws]=await Promise.all([G('housing'),G('workers')]);const tb=document.querySelector('tbody');const tpl=tb.querySelector('tr');tb.innerHTML='';
@@ -565,7 +574,7 @@ if(location.pathname==='/payroll-management'){setTimeout(async()=>{
  const cnt={'الكل':act.length,'غير محولة':unp.length,'مستحقة اليوم':dueToday.length,'متأخرة':late.length,'تم التحويل':paidW.length,'موقوفة / نزاع':ws.filter(w=>w.status==='transit').length};
  document.querySelectorAll('#filterTabs .tab-btn').forEach(b=>{const k=b.firstChild&&b.childNodes[0].textContent.trim()||'';const key=Object.keys(cnt).find(x=>b.textContent.includes(x));const sp=b.querySelector('span:last-child');if(sp&&key)sp.textContent=cnt[key];
   b.addEventListener('click',()=>{const cards=[...document.querySelectorAll('[id^=hist-]')].map(h=>{let c=h;while(c.parentElement&&c.parentElement.querySelectorAll('[id^=hist-]').length<2)c=c.parentElement;return c});
-   cards.forEach(c=>{const nm=c.querySelector('button[onclick^="openPaymentModal"]');const name=nm?nm.getAttribute('onclick').split("'")[1]:'';const paid=paidSet.has(name);let show=true;const wobj=ws.find(x=>x.name===name)||{};if(key==='غير محولة')show=!paid;if(key==='متأخرة')show=!paid&&day>dueOf(wobj);if(key==='تم التحويل')show=paid;if(key==='مستحقة اليوم')show=!paid;if(key==='موقوفة / نزاع')show=false;c.style.display=show?'':'none'})})})},600)}
+   cards.forEach(c=>{const nm=c.querySelector('button[onclick^="openPaymentModal"]');const name=nm?nm.getAttribute('onclick').split("'")[1]:'';const paid=paidSet.has(name);let show=true;const wobj=ws.find(x=>x.name===name)||{};if(key==='غير محولة')show=!paid;if(key==='متأخرة')show=!paid&&day>dueOf(wobj);if(key==='تم التحويل')show=paid;if(key==='مستحقة اليوم')show=!paid;if(key==='موقوفة / نزاع')show=false;c.style.display=show?'':'none'})})});if(window.__bootReady)window.__bootReady()},600)}
 
 
 
@@ -574,7 +583,7 @@ if(location.pathname==='/payroll-management'){setTimeout(async()=>{
 if(location.pathname==='/worker-lifecycle'){setTimeout(async()=>{const h=await G('housing');const av=h.filter(x=>(x.purpose||'').includes('متاحة')).length;
  {const M={'25':String(h.length),'9':String(av),'14':'0','2':'0','68%':Math.round(h.length/40*100)+'%'};const w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);let n;const hs=[];while(n=w.nextNode())if(n.nodeValue.trim() in M&&!n.parentElement.closest('table'))hs.push(n);hs.forEach(x=>x.nodeValue=M[x.nodeValue.trim()])}
  document.querySelectorAll('button').forEach(b=>{if(/\(\d+\)/.test(b.textContent)){const t=b.textContent;const n=t.includes('الكل')?h.length:t.includes('متاح')?av:0;b.textContent=t.replace(/\(\d+\)/,'('+n+')')}});
- const tb=document.querySelector('tbody');document.querySelectorAll('button').forEach(b=>{const t=b.textContent;if(!/\(\d+\)/.test(t))return;b.addEventListener('click',()=>{tb.querySelectorAll('tr').forEach(r=>{r.style.display=t.includes('الكل')||(t.includes('متاح')&&r.textContent.includes('متاحة'))?'':'none'})})})},700)}
+ const tb=document.querySelector('tbody');document.querySelectorAll('button').forEach(b=>{const t=b.textContent;if(!/\(\d+\)/.test(t))return;b.addEventListener('click',()=>{tb.querySelectorAll('tr').forEach(r=>{r.style.display=t.includes('الكل')||(t.includes('متاح')&&r.textContent.includes('متاحة'))?'':'none'})})});const rooms=new Set(h.map(x=>x.room).filter(Boolean)).size;const cap=rooms?rooms*4:0;setT('الطاقة الاستيعابية: 68%','الطاقة الاستيعابية: '+(cap?Math.round(h.length/cap*100):0)+'%');const dd=h.map(x=>+x.days||0);setT('معدل دوران: 1.8 يوم','معدل دوران: '+(dd.length?(dd.reduce((a,b)=>a+b,0)/dd.length).toFixed(1):'0')+' يوم');if(window.__bootReady)window.__bootReady()},700)}
 if(!window.PAGE)return;
 const P=window.PAGE,root=$('#app-root');if(P.special==='site'){siteView();return}
 const tone={secondary:['bg-secondary-container/40','text-secondary'],primary:['bg-surface-container','text-primary'],tertiary:['bg-tertiary-fixed','text-on-tertiary-container'],error:['bg-error-container','text-error'],neutral:['bg-surface-container','text-on-surface']};
@@ -1450,7 +1459,10 @@ if(NEEDEMP){const anchor=nav.querySelector('a[data-path="my-leaves"]')||nav.quer
  {nav.querySelectorAll('a[data-path="my-tasks"]').forEach(a=>{a.style.display='none'})}
  if(PG){const LBS={clients:'العملاء','website-hub':'نظرة عامة الموقع','complaints-disputes':'الشكاوى والبلاغات','recruitment-dashboard':'متابعة الاستقدام','recruitment-workflow':'عقود ومراحل الطلب','recruitment-import-export':'الاستيراد والتصدير','recruitment-reports':'تقارير الاستقدام','rental-dashboard':'مؤشرات التأجير','rental-contracts':'عقود التأجير','payroll-management':'مسيرات الرواتب','payroll-packages':'باقات التأجير','rental-workers':'إدارة العاملات','rental-reports':'تقارير التأجير','accommodation-dashboard':'لوحة تحكم السكن','housing-workers':'النزيلات في السكن','worker-lifecycle':'سجل الحركات والدورة','hr-management':'الموظفون والصلاحيات','performance':'أداء الموظفين','users-permissions':'المستخدمون والصلاحيات','hr-policies':'سياسات الإجازات','leaves':'الإجازات','employees':'ملفات الموظفين','audit-log':'سجل نشاط الفريق'};
   const miss=[...PG].filter(s=>!nav.querySelector('a[data-path="'+s+'"]')&&['dashboard','profile','my-file','my-leaves'].indexOf(s)<0);
-  if(miss.length){const g=document.createElement('div');g.className='flex flex-col gap-space-xs sb-keep';const cp=document.createElement('span');cp.className='px-space-sm font-label-sm text-label-sm text-outline uppercase tracking-wider';cp.textContent='الأقسام المسموحة';g.appendChild(cp);miss.forEach(s=>g.appendChild(mk(s,'apps',LBS[s]||s)));nav.insertBefore(g,nav.querySelector('#sbLogout')||null)}}
+  if(miss.length){const ICON={ 'website-hub':'language','performance':'leaderboard','hr-policies':'policy','leaves':'event_available','employees':'folder_shared','audit-log':'history','cv-database':'description'};
+   const ANCHOR={ 'website-hub':'clients','performance':'employees','hr-policies':'leaves','leaves':'my-leaves','employees':'my-file','audit-log':'my-file','cv-database':'rental-workers'};
+   miss.forEach(s=>{const a=mk(s,ICON[s]||'apps',LBS[s]||s);const an=nav.querySelector('a[data-path="'+(ANCHOR[s]||'dashboard')+'"]');if(an&&an.parentElement)an.after(a);else{const last=[...nav.querySelectorAll(':scope > div')].filter(g=>g.querySelector('a')).pop();if(last)last.appendChild(a);else nav.appendChild(a)}});
+   Object.entries(ANCHOR).forEach(([p,an])=>{const a=nav.querySelector('a[data-path="'+p+'"]'),anc=nav.querySelector('a[data-path="'+an+'"]');if(a&&anc&&a.parentElement!==anc.parentElement)anc.after(a)})}}
  {const hrG=[...nav.querySelectorAll(':scope > div')].find(g=>{const s=g.querySelector('span');return s&&s.textContent.trim()==='الموارد البشرية'});if(hrG&&hrG.nextElementSibling&&hrG.nextElementSibling.id!=='sbLogout')nav.insertBefore(hrG,nav.querySelector('#sbLogout')||null)}
  if(!nav.querySelector('#sbLogout')){const lo=document.createElement('a');lo.id='sbLogout';lo.href='#';lo.className=INA+' mt-1';lo.innerHTML='<div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-body-lg">logout</span><span>تسجيل الخروج</span></div>';lo.onclick=async e=>{e.preventDefault();try{await fetch('/api/logout',{method:'POST'})}catch(_){}location.href='/login'};nav.appendChild(lo)}
  nav.querySelectorAll('a[data-path="hr-management"],a[data-path="users-permissions"]').forEach(a=>a.style.display='none');
