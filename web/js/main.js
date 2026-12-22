@@ -1,5 +1,9 @@
 const ADMIN_STORAGE_KEY = 'rakaez-admin-prototype-v1';
 const backend = window.RakaezBackend;
+// مفتاح واحد لربط محتوى الموقع بالنظام:
+// false = الموقع لا يسحب محتواه من إدارة الموقع (الوضع الحالي: الصفحات كما هي في الملفات).
+// true  = يعيد تطبيق محتوى الأقسام والعاملات المنشورة من إدارة الموقع كما كان.
+const SITE_CONTENT_SYNC = false;
 let companyName = 'اتكاء البشرية';
 const replaceLegacyBrand = text => typeof text === 'string' ? text.replace(/اتكاء البشرية|الركائز البشرية|الحصان|الركائز(?= في كل خطوة)/g, () => companyName) : text;
 
@@ -7,7 +11,7 @@ function readAdminData() { try { return JSON.parse(localStorage.getItem(ADMIN_ST
 const SITE_THEMES = ['etkaa-light', 'etkaa-dark'];
 const THEME_ALIASES = { 'etkaa-light': 'etkaa-light', 'etkaa-dark': 'etkaa-dark', light: 'etkaa-light', dark: 'etkaa-dark', blue: 'etkaa-light', navy: 'etkaa-light', 'sky-light': 'etkaa-light', 'sky-dark': 'etkaa-dark', 'cyan-light': 'etkaa-light', 'cyan-dark': 'etkaa-dark', 'ocean-light': 'etkaa-light', 'teal-light': 'etkaa-light', 'indigo-light': 'etkaa-light', 'blue-gold-light': 'etkaa-light' };
 function applyCmsTheme(theme) { const mapped = THEME_ALIASES[theme] || theme; const selected = SITE_THEMES.includes(mapped) ? mapped : 'etkaa-light'; document.documentElement.dataset.siteTheme = selected; document.body.dataset.siteTheme = selected }
-applyCmsTheme(backend?.ready ? undefined : readAdminData().cms?.theme);
+if (!document.documentElement.dataset.siteTheme) applyCmsTheme(backend?.ready ? undefined : readAdminData().cms?.theme);
 function htmlEscape(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])) }
 function getPublicWorkers() {
   const saved = readAdminData();
@@ -34,6 +38,7 @@ applyCmsImages();
 
 async function loadGoogleReviews() { const section = document.querySelector('[data-google-review-results]'); if (!section) return; try { const response = await fetch('/api/reviews', { headers: { Accept: 'application/json' } }), data = await response.json(); if (!response.ok) throw new Error(data.error || 'unavailable'); const summary = document.querySelector('[data-google-rating]'); if (summary && data.rating) { summary.hidden = false; summary.textContent = `${Number(data.rating).toFixed(1)} / 5 ★ · ${data.reviewCount} تقييم على Google` } const cards = data.reviews || []; if (cards.length) section.innerHTML = ''; for (const review of cards) { const article = document.createElement('article'); article.className = 'google-review-card'; const header = document.createElement('header'), author = document.createElement(review.authorUri ? 'a' : 'strong'); author.textContent = review.authorName || 'عميل Google'; if (review.authorUri) { author.href = review.authorUri; author.target = '_blank'; author.rel = 'noopener' } const brand = document.createElement('span'); brand.className = 'google-review-brand'; brand.setAttribute('aria-label', 'Google'); brand.textContent = 'G'; const stars = document.createElement('span'); stars.className = 'google-review-stars'; stars.setAttribute('aria-label', `${Math.max(0, Math.min(5, Math.round(review.rating || 0)))} من 5 نجوم`); stars.textContent = '★'.repeat(Math.max(0, Math.min(5, Math.round(review.rating || 0)))); header.append(author, brand); article.append(header, stars); if (review.text) { const body = document.createElement('p'); body.textContent = review.text; article.append(body) } const meta = document.createElement('small'); meta.textContent = review.publishTime ? new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium' }).format(new Date(review.publishTime)) : 'مراجعة عميل على Google'; article.append(meta); section.append(article) } const link = document.querySelector('[data-google-reviews-link]'); if (link && data.mapsUrl) link.href = data.mapsUrl; if (!section.nextElementSibling?.classList.contains('google-attribution')) { const attribution = document.createElement('div'); attribution.className = 'google-attribution'; attribution.textContent = 'المصدر: Google Maps · تقييمات من صفحة الشركة الرسمية.'; section.after(attribution) } } catch (error) { /* Keep the official testimonials already in the page if live Google reviews are unavailable. */ } }
 async function loadPublishedContent() {
+  if (!SITE_CONTENT_SYNC) return;
   if (!backend?.ready) return; try {
     const [workerResult, contentResult] = await Promise.all([backend.client.from('published_workers').select('ref,name,photo_path,nationality,profession,service,availability,age,experience,total_recruitment_cost,languages,skills'), backend.client.from('site_content').select('headline,subhead,theme,images,sections,draft,published').eq('id', 1).maybeSingle()]); if (!workerResult.error && workerResult.data) { publicWorkers = await Promise.all(workerResult.data.map(async worker => { let photoUrl = ''; if (worker.photo_path) { const { data, error } = await backend.client.storage.from('worker-photos').download(worker.photo_path); if (!error && data) photoUrl = URL.createObjectURL(data) } return { ...worker, photoUrl, status: worker.availability, totalRecruitmentCost: worker.total_recruitment_cost } })); renderFeaturedWorkers(); refreshPublicWorkers() } if (!contentResult.error && contentResult.data) {
       const row = contentResult.data;
@@ -163,33 +168,38 @@ document.addEventListener('submit', async event => {
   }
 });
 
-// مزامنة هوية الشركة من نظام الحصان (اسم + لوجو + لون)
-fetch('/api/public/brand',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(!b)return;
- if(b.logo)document.querySelectorAll('img[src*="logo"]').forEach(im=>{im.src=b.logo});
- if (b.name?.trim()) {
-  companyName = b.name.trim();
-  if (!document.querySelector('meta[name="brand-rendered"]')) {
-   document.querySelectorAll('.brand-name,.footer-brand-copy strong,.lockup-text strong').forEach(el => { el.textContent = companyName });
-   document.title = replaceLegacyBrand(document.title);
-   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-   while (walker.nextNode()) {
-    const node = walker.currentNode;
-    if (!node.parentElement?.closest('script,style,textarea,input,select,option,.brand-name,.footer-brand-copy strong,.lockup-text strong')) node.nodeValue = replaceLegacyBrand(node.nodeValue);
-   }
-   document.querySelectorAll('[alt],[aria-label],meta[name="description"],meta[property^="og:"]').forEach(node => {
-    for (const attr of ['alt', 'aria-label', 'content']) {
-     if (node.hasAttribute(attr)) node.setAttribute(attr, replaceLegacyBrand(node.getAttribute(attr)));
-    }
-   });
+// هوية الموقع (الاسم والشعار والألوان وجهات التواصل) تأتي من ملفات الموقع نفسها، لا من النظام.
+// تم إيقاف تطبيق /api/public/brand على الصفحات؛ نقطة النهاية باقية في الخادم دون استخدام.
+loadPublishedContent();
+
+// مبدّل الوضع الفاتح/الداكن: يغيّر data-site-theme فورًا ويحفظ الاختيار في المتصفح.
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-theme-toggle]');
+  function isDark() { return root.getAttribute('data-site-theme') === 'etkaa-dark'; }
+  function sync() {
+    var dark = isDark();
+    Array.prototype.forEach.call(buttons, function (b) {
+      b.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      var label = dark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن';
+      b.setAttribute('aria-label', label);
+      b.setAttribute('title', label);
+    });
   }
- }
- if(b.primary){const dk=h=>{const n=parseInt(h.slice(1),16);const f=x=>Math.round(x*0.8);return '#'+((f(n>>16&255)<<16)|(f(n>>8&255)<<8)|f(n&255)).toString(16).padStart(6,'0')};document.documentElement.style.setProperty('--blue',b.primary);document.documentElement.style.setProperty('--blue-dark',b.primary2||dk(b.primary));if(b.primary2){const st=document.createElement('style');st.textContent='.btn-primary,.lockup-icon,.promise-logo,.footer-mark{background:linear-gradient(135deg,'+b.primary+','+b.primary2+')!important}';document.head.appendChild(st)}}
- if(b.accent)document.documentElement.style.setProperty('--champagne',b.accent)
- // بيانات التواصل الرسمية: تُملأ من إعدادات النظام وتُخفى إن لم تُسجَّل
- const fill=(sel,val)=>{document.querySelectorAll(sel).forEach(el=>{if(val&&String(val).trim()){el.hidden=false}else{el.hidden=true}})};
- document.querySelectorAll('[data-brand-email]').forEach(el=>{if(b.email&&b.email.trim()){el.textContent=b.email.trim();if(el.tagName==='A')el.href='mailto:'+b.email.trim();el.hidden=false}else el.hidden=true});
- document.querySelectorAll('[data-brand-phone]').forEach(el=>{if(b.phone&&b.phone.trim()){el.textContent=b.phone.trim();el.hidden=false}else el.hidden=true});
- document.querySelectorAll('[data-brand-address]').forEach(el=>{if(b.address&&b.address.trim()){el.textContent=b.address.trim();el.hidden=false}else el.hidden=true});
- document.querySelectorAll('[data-brand-wa-link]').forEach(el=>{if(b.whatsapp&&String(b.whatsapp).replace(/\D/g,'')){el.href='https://wa.me/'+String(b.whatsapp).replace(/\D/g,'');el.hidden=false}else el.hidden=true});
- fill('[data-brand-block]',(b.email||b.phone||b.whatsapp||b.address)?'1':'')
-}).catch(() => {}).finally(loadPublishedContent);
+  Array.prototype.forEach.call(buttons, function (b) {
+    b.addEventListener('click', function () {
+      var next = isDark() ? 'etkaa-light' : 'etkaa-dark';
+      root.setAttribute('data-site-theme', next);
+      try { localStorage.setItem('etkaa-theme', next); } catch (e) { }
+      sync();
+    });
+  });
+  sync();
+  // رأس الصفحة: شفاف فوق الغلاف، ويصبح صلبًا عند التمرير.
+  var header = document.querySelector('.site-header');
+  if (header) {
+    var onScroll = function () { header.classList.toggle('is-stuck', window.scrollY > 40); };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+})();
