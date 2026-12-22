@@ -4,7 +4,7 @@
 .request-worker-card-head>div{display:grid;gap:3px}
 .request-worker-card-head small{color:var(--a-muted);font-size:.65rem}
 .request-worker-card-head strong{color:var(--a-navy);font-size:.88rem}
-.request-worker-card-head span{color:#087fbd;font-size:.69rem;font-weight:700}
+.request-worker-card-head span{color:#0fb6a0;font-size:.69rem;font-weight:700}
 .request-worker-card-head img{width:78px;height:88px;object-fit:cover;object-position:center 25%;border-radius:11px;background:#e8f3f8}
-.request-worker-cv{display:inline-flex;justify-self:start;align-items:center;padding:8px 12px;border-radius:10px;background:#e5f5fc;color:#087ab7;font-size:.73rem;font-weight:800}
+.request-worker-cv{display:inline-flex;justify-self:start;align-items:center;padding:8px 12px;border-radius:10px;background:#e5f5fc;color:#0eb19b;font-size:.73rem;font-weight:800}
 .request-worker-card>p{margin:0;color:var(--a-muted);font-size:.7rem}
