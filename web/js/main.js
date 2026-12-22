@@ -1,11 +1,12 @@
 const ADMIN_STORAGE_KEY = 'rakaez-admin-prototype-v1';
 const backend = window.RakaezBackend;
-let companyName = 'الحصان';
-const replaceLegacyBrand = text => typeof text === 'string' ? text.replace(/الركائز البشرية|الحصان|الركائز(?= في كل خطوة)/g, () => companyName) : text;
+let companyName = 'اتكاء البشرية';
+const replaceLegacyBrand = text => typeof text === 'string' ? text.replace(/اتكاء البشرية|الركائز البشرية|الحصان|الركائز(?= في كل خطوة)/g, () => companyName) : text;
 
 function readAdminData() { try { return JSON.parse(localStorage.getItem(ADMIN_STORAGE_KEY) || '{}') } catch { return {} } }
-const SITE_THEMES = ['sky-light', 'sky-dark', 'cyan-light', 'cyan-dark', 'ocean-light', 'teal-light', 'indigo-light', 'blue-gold-light'];
-function applyCmsTheme(theme) { const selected = SITE_THEMES.includes(theme) ? theme : 'sky-light'; document.documentElement.dataset.siteTheme = selected; document.body.dataset.siteTheme = selected }
+const SITE_THEMES = ['etkaa-light', 'etkaa-dark'];
+const THEME_ALIASES = { 'etkaa-light': 'etkaa-light', 'etkaa-dark': 'etkaa-dark', light: 'etkaa-light', dark: 'etkaa-dark', blue: 'etkaa-light', navy: 'etkaa-light', 'sky-light': 'etkaa-light', 'sky-dark': 'etkaa-dark', 'cyan-light': 'etkaa-light', 'cyan-dark': 'etkaa-dark', 'ocean-light': 'etkaa-light', 'teal-light': 'etkaa-light', 'indigo-light': 'etkaa-light', 'blue-gold-light': 'etkaa-light' };
+function applyCmsTheme(theme) { const mapped = THEME_ALIASES[theme] || theme; const selected = SITE_THEMES.includes(mapped) ? mapped : 'etkaa-light'; document.documentElement.dataset.siteTheme = selected; document.body.dataset.siteTheme = selected }
 applyCmsTheme(backend?.ready ? undefined : readAdminData().cms?.theme);
 function htmlEscape(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])) }
 function getPublicWorkers() {

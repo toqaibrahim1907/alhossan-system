@@ -12,7 +12,7 @@
         <button type="button" class="btn-close rental-announcement-close" data-bs-dismiss="modal" aria-label="إغلاق"></button>
         <div class="row g-0">
           <div class="col-md-6 rental-announcement-image-wrap">
-            <img src="assets/images/hero-home.png" alt="عاملة منزلية ترتب غرفة معيشة أنيقة" class="rental-announcement-image">
+            <img src="assets/images/etkaa-hero.jpg" alt="عاملة منزلية ترتب غرفة معيشة أنيقة" class="rental-announcement-image">
           </div>
           <div class="col-md-6 rental-announcement-copy">
             <span class="rental-announcement-badge"><span aria-hidden="true">✦</span> خدمة جديدة</span>
