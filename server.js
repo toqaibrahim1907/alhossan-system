@@ -120,7 +120,7 @@ async function servePublicPage(res, page) {
  const name = (settings.brand_name || '').trim();
  if (!name) return send(res, 200, html, 'text/html');
  const escapedName = name.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
- let branded = html.replace(/الركائز البشرية|الحصان|الركائز(?= في كل خطوة|<\/strong>)/g, () => escapedName);
+ let branded = html.replace(/اتكاء البشرية|الركائز البشرية|الحصان|الركائز(?= في كل خطوة|<\/strong>)/g, () => escapedName);
  const swap=(from,key)=>{const v=String(settings[key]||'').trim();if(v)branded=branded.split(from).join(v)};
  swap('info@alrkayzb2.com','brand_email');swap('966920016419','brand_whatsapp');swap('+966 920 016 419','brand_phone');swap('طريق عمر بن الخطاب، النقيلية، عنيزة 56247، المملكة العربية السعودية.','brand_address');swap('عنيزة، المملكة العربية السعودية','brand_address');
  return send(res, 200, branded.replace('</head>', '<meta name="brand-rendered" content="true"></head>'), 'text/html');
