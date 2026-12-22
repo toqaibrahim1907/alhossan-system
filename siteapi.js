@@ -7,7 +7,7 @@ module.exports=function(ctx0){
  let SIGN_SECRET=null; // يُحفظ في إعدادات النظام حتى لا تبطل الروابط الموقّعة مع إعادة التشغيل
  async function signSecret(){if(SIGN_SECRET)return SIGN_SECRET;const s=await store.settings();if(s.sign_secret){SIGN_SECRET=s.sign_secret}else{SIGN_SECRET=crypto.randomBytes(24).toString('hex');try{await store.setSetting('sign_secret',SIGN_SECRET)}catch(e){}}return SIGN_SECRET}
  async function buildChatPrompt(){
-  const s=await store.settings();const brand=(s.brand_name||'').trim()||'الشركة';
+  const s=await store.settings();const brand='اتكاء البشرية';
   const contact=[];if((s.brand_phone||'').trim())contact.push('هاتف خدمة العملاء: '+s.brand_phone.trim());if((s.brand_whatsapp||'').trim())contact.push('واتساب خدمة العملاء: +'+String(s.brand_whatsapp).replace(/\D/g,''));if((s.brand_email||'').trim())contact.push('البريد: '+s.brand_email.trim());
   let pkgLine='';try{const pk=await list('packages',0);if(pk.length)pkgLine='باقات التأجير الحالية: '+pk.map(p=>p.name+' — '+p.days+' يوم بسعر '+p.price+' ريال').join('، ')+'.'}catch(e){}
   return `أنت مساعد خدمة العملاء الرسمي لـ${brand} لخدمات الاستقدام وتأجير العمالة المنزلية في السعودية. أجب بالعربية الواضحة والمختصرة، وبلهجة ودودة. استخدم الحقائق التالية فقط ولا تخترع معلومة أو سعرًا:

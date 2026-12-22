@@ -112,18 +112,29 @@ async function checkExpiries(){
 }
 const logm=async(t,who,src,worker)=>ins('movements',{text:t,who:who||'النظام',source:src||'النظام',worker:worker||'',created:today()});
 const site=require('./siteapi.js')({store,list,today,send,can});
+async function siteThemeName() {
+ // ثيم الموقع يُقرأ من محتوى الموقع في النظام (إدارة الموقع ← ألوان الموقع).
+ // أي قيمة قديمة تُترجم إلى النسخة الفاتحة حتى لا يظهر الموقع مكسورًا.
+ try {
+  const rows = await list('site_content', 0);
+  const row = rows.find(r => r && r.slot === 1) || rows.find(r => r && String(r.content_id || r.cid || r.key) === '1') || null;
+  const t = String((row && row.theme) || '').trim();
+  const map = { 'etkaa-light': 'etkaa-light', 'etkaa-dark': 'etkaa-dark', dark: 'etkaa-dark', 'sky-dark': 'etkaa-dark', 'cyan-dark': 'etkaa-dark' };
+  return map[t] || 'etkaa-light';
+ } catch (e) { return 'etkaa-light' }
+}
 async function servePublicPage(res, page) {
  let html;
  try { html = await fs.promises.readFile(path.join(__dirname, 'web', page), 'utf8'); }
  catch (error) { if (error.code === 'ENOENT') return send(res, 404, '404', 'text/plain'); throw error; }
- const settings = await store.settings();
- const name = (settings.brand_name || '').trim();
- if (!name) return send(res, 200, html, 'text/html');
- const escapedName = name.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
- let branded = html.replace(/اتكاء البشرية|الركائز البشرية|الحصان|الركائز(?= في كل خطوة|<\/strong>)/g, () => escapedName);
- const swap=(from,key)=>{const v=String(settings[key]||'').trim();if(v)branded=branded.split(from).join(v)};
- swap('info@alrkayzb2.com','brand_email');swap('966920016419','brand_whatsapp');swap('+966 920 016 419','brand_phone');swap('طريق عمر بن الخطاب، النقيلية، عنيزة 56247، المملكة العربية السعودية.','brand_address');swap('عنيزة، المملكة العربية السعودية','brand_address');
- return send(res, 200, branded.replace('</head>', '<meta name="brand-rendered" content="true"></head>'), 'text/html');
+ // الصفحة تُقدَّم كما هي على القرص: الاسم والشعار والألوان من ملفات الموقع نفسها.
+ // العمل الوحيد المتبقي هنا هو لصق الثيم المختار من إدارة الموقع على وسم html.
+ const theme = await siteThemeName();
+ html = html.replace(/<html([^>]*)>/i, (m, attrs) => {
+  const clean = String(attrs).replace(/\s*data-site-theme="[^"]*"/i, '');
+  return '<html' + clean + ' data-site-theme="' + theme + '">';
+ });
+ return send(res, 200, html, 'text/html');
 }
 function serveStatic(res,base,rel){const r=path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[\/\\])+/,'');const ff=path.join(base,r);if(!ff.startsWith(base))return send(res,403,{error:'x'});fs.readFile(ff,(er,d)=>{if(er||d===undefined){if(!er&&d===undefined){}res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':types[path.extname(ff).toLowerCase()]||'application/octet-stream','cache-control':/\.(js|css|html)$/.test(ff)?'no-store':'public, max-age=3600'});res.end(d)})}
 async function toHousing(w,purpose,src){if(!(await list('housing',0)).some(h=>h.name===w.name))await ins('housing',{name:w.name,building:'سكن النرجس',room:'غرفة 1',capacity:4,purpose,entry:today(),days:0,cost:350,status:'in',source:src,created:today()});await upd(w.id,w.salary_start?{status:'housed'}:{status:'housed',salary_start:today()});await logm('دخول '+w.name+' إلى السكن: '+purpose,null,src,w.name)}
