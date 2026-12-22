@@ -203,3 +203,40 @@ loadPublishedContent();
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 })();
+
+// قسم الدول: ظهور متتابع عند الدخول إلى الشاشة.
+(function () {
+  var sec = document.querySelector('.countries');
+  if (!sec) return;
+  if (!('IntersectionObserver' in window)) { sec.classList.add('in'); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { sec.classList.add('in'); io.disconnect(); } });
+  }, { threshold: 0.18 });
+  io.observe(sec);
+})();
+
+// قائمة الأسعار المنسدلة: فتح بالنقر، إغلاق بالنقر خارجها أو بمفتاح Escape، وتنقّل بالأسهم.
+(function () {
+  var drops = document.querySelectorAll('[data-dropdown]');
+  Array.prototype.forEach.call(drops, function (dd) {
+    var btn = dd.querySelector('.nav-drop');
+    var panel = dd.querySelector('.nav-drop-panel');
+    if (!btn || !panel) return;
+    function set(open) {
+      dd.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      set(!dd.classList.contains('open'));
+    });
+    document.addEventListener('click', function (e) { if (!dd.contains(e.target)) set(false); });
+    dd.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { set(false); btn.focus(); }
+      var links = Array.prototype.slice.call(panel.querySelectorAll('a'));
+      var i = links.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (links[i + 1] || links[0]).focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); (links[i - 1] || links[links.length - 1]).focus(); }
+    });
+  });
+})();
