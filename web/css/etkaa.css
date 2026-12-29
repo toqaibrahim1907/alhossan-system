@@ -829,8 +829,7 @@ a:hover{color:var(--bs-link-hover-color)}
 .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;
   display:block;border:0;pointer-events:none;z-index:0}
 @media (max-width:767px){
-  .hero-video{display:none}
-  html.hero-video-mobile .hero-video{display:block;object-position:center center}
+  .hero-video{object-position:center center}
 }
 @media (prefers-reduced-motion:reduce){
   .hero-video{display:none !important}
