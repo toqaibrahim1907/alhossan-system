@@ -1,37 +1,393 @@
 (() => {
   if (document.querySelector('.admin-page')) return;
-  const shell=document.createElement('section');shell.className='support-chat';
-  shell.innerHTML=`<button class="support-chat-launch" type="button" aria-label="افتح مساعد خدمة العملاء" aria-expanded="false"><span aria-hidden="true">☏</span><span>كيف نساعدك؟</span></button><div class="support-chat-panel" role="dialog" aria-label="مساعد خدمة العملاء" hidden><header class="support-chat-head"><div><strong>مساعد خدمة العملاء</strong><small>استفسارات العملاء والشكاوى</small></div><button type="button" class="support-chat-close" aria-label="إغلاق المحادثة">×</button></header><div class="support-chat-messages" aria-live="polite"><div class="support-message assistant">أهلًا بك. اختاري موضوعًا أو اكتبي سؤالك.</div></div><div class="support-chat-actions"><button type="button" data-chat-choice="complaint">تقديم شكوى</button><button type="button" data-chat-choice="contact">أرقام خدمة العملاء</button><button type="button" data-chat-choice="rental">أسعار التأجير</button><button type="button" data-chat-choice="recruitment">أسعار الاستقدام</button></div><form class="support-chat-form"><textarea rows="1" maxlength="1200" placeholder="اكتبي استفسارك…" aria-label="اكتبي رسالتك" required></textarea><button type="submit">إرسال</button></form><small class="support-chat-privacy">لتسجيل شكوى، سيُطلب وصف المشكلة ورقم هاتفك لمتابعتها من الإدارة.</small></div>`;
+  const UNIFIED = '920018912';
+  const shell = document.createElement('section');
+  shell.className = 'support-chat';
+  shell.innerHTML = `<button class="support-chat-launch" type="button" aria-label="افتح مساعد خدمة العملاء" aria-expanded="false"><span aria-hidden="true">☏</span><span>كيف نساعدك؟</span></button><div class="support-chat-panel" role="dialog" aria-label="مساعد خدمة العملاء" hidden><header class="support-chat-head"><div><strong>كيف نساعدك؟</strong><small>مساعد اتكاء البشرية</small></div><button type="button" class="support-chat-close" aria-label="إغلاق المحادثة">×</button></header><div class="support-chat-messages" aria-live="polite"><div class="support-message assistant">أهلًا بك في اتكاء البشرية. اختاري موضوعًا وسنساعدك مباشرة.</div></div><div class="support-chat-actions"><button type="button" data-chat-choice="contact">أرقام خدمة العملاء</button><button type="button" data-chat-choice="inquiry">استفسار جديد عن خدمة</button><button type="button" data-chat-choice="followup">متابعة استفسار سابق</button><button type="button" data-chat-choice="complaint">تقديم شكوى</button><button type="button" data-chat-choice="rental">أسعار التأجير</button><button type="button" data-chat-choice="recruitment">أسعار الاستقدام</button><button type="button" data-chat-choice="workers">العاملات المتاحات</button></div><form class="support-chat-form"><textarea rows="1" maxlength="1200" placeholder="اكتبي استفسارك…" aria-label="اكتبي رسالتك" required></textarea><button type="submit">إرسال</button></form><small class="support-chat-privacy">لتسجيل شكوى أو استفسار، سيُطلب وصف الموضوع ورقم هاتفك لمتابعته من الإدارة.</small></div>`;
   document.body.append(shell);
-  const panel=shell.querySelector('.support-chat-panel'),launch=shell.querySelector('.support-chat-launch'),input=shell.querySelector('textarea'),messages=shell.querySelector('.support-chat-messages'),backend=window.RakaezBackend,form=shell.querySelector('.support-chat-form');
-  let history=[],complaintStep='',complaintText='',busy=false;
-  function addMessage(text,who='assistant'){const n=document.createElement('div');n.className=`support-message ${who}`;n.textContent=text;messages.append(n);messages.scrollTop=messages.scrollHeight;return n}
-  let brandCache=null;
-  async function getBrand(){if(brandCache)return brandCache;try{const r=await fetch('/api/public/brand',{cache:'no-store'});brandCache=r.ok?await r.json():{}}catch(e){brandCache={}}return brandCache}
-  async function addContacts(){const b=await getBrand();const box=document.createElement('div');box.className='support-message assistant support-contact-list';const title=document.createElement('strong');title.textContent='التواصل مع خدمة العملاء';box.append(title);let any=false;
-   if(b.phone&&String(b.phone).trim()){any=true;const row=document.createElement('div');row.className='support-contact-row';const label=document.createElement('span');label.textContent=String(b.phone).trim();row.append(label);const links=document.createElement('span');links.className='support-contact-links';const call=document.createElement('a');call.href='tel:'+String(b.phone).replace(/\s/g,'');call.textContent='اتصال';links.append(call);row.append(links);box.append(row)}
-   if(b.whatsapp&&String(b.whatsapp).replace(/\D/g,'')){any=true;const row=document.createElement('div');row.className='support-contact-row';const label=document.createElement('span');label.textContent='واتساب خدمة العملاء';row.append(label);const links=document.createElement('span');links.className='support-contact-links';const wa=document.createElement('a');wa.href='https://wa.me/'+String(b.whatsapp).replace(/\D/g,'');wa.target='_blank';wa.rel='noopener';wa.textContent='فتح المحادثة';links.append(wa);row.append(links);box.append(row)}
-   if(b.email&&String(b.email).trim()){any=true;const em=document.createElement('small');em.textContent='البريد: '+String(b.email).trim();box.append(em)}
-   if(!any){const note=document.createElement('small');note.textContent='بيانات التواصل تُحدَّث حاليًا — استخدمي نموذج «تواصل معنا» في الصفحة.';box.append(note)}
-   messages.append(box);messages.scrollTop=messages.scrollHeight}
-  async function addPrices(kind){const box=document.createElement('div');box.className='support-message assistant support-price-list';const heading=document.createElement('strong');heading.textContent=kind==='rental'?'باقات التأجير الحالية':'أسعار الاستقدام';box.append(heading);
-   if(kind==='rental'){let pk=[];try{const r=await fetch('/api/public/packages',{cache:'no-store'});if(r.ok)pk=await r.json()}catch(e){}
-    if(pk.length){const ul=document.createElement('ul');for(const p of pk){const li=document.createElement('li');li.textContent=p.name+' — '+p.price+' ريال'+(p.days?' / '+p.days+' يوم':'');ul.append(li)}box.append(ul);const note=document.createElement('small');note.textContent='الأسعار تُقرأ من النظام مباشرة وتتحدث مع كل تغيير.';box.append(note)}
-    else{const note=document.createElement('small');note.textContent='الأسعار تُحدَّث حاليًا — تواصلي مع خدمة العملاء.';box.append(note)}}
-   else{const note=document.createElement('small');note.textContent='أسعار الاستقدام تختلف حسب الجنسية والمهنة — تواصلي مع خدمة العملاء لمعرفة السعر الحالي.';box.append(note)}
-   messages.append(box);messages.scrollTop=messages.scrollHeight}
-  function syncVisualViewport(){const viewport=window.visualViewport;if(!viewport)return;shell.style.setProperty('--chat-visual-height',`${viewport.height}px`);shell.style.setProperty('--chat-visual-top',`${viewport.offsetTop}px`)}
-  syncVisualViewport();window.visualViewport?.addEventListener('resize',syncVisualViewport);window.visualViewport?.addEventListener('scroll',syncVisualViewport);window.addEventListener('orientationchange',()=>setTimeout(syncVisualViewport,120));
-  function open(){panel.hidden=false;shell.classList.add('is-open');launch.setAttribute('aria-expanded','true');if(!window.matchMedia('(max-width: 767px)').matches)input.focus()}
-  function startComplaint(){complaintText='';complaintStep='details';addMessage('اكتبي تفاصيل الشكوى باختصار، وبعدها سأطلب رقم هاتفك لتسجيلها ومتابعتها.');input.placeholder='تفاصيل الشكوى…'}
-  function digits(value){return value.replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))}
-  async function saveComplaint(raw){const phone=digits(raw).trim(),count=phone.replace(/\D/g,'').length;if(count<8||count>15){addMessage('رقم الهاتف غير واضح. أرسليه مع مفتاح الدولة إن أمكن.');return}if(!backend?.ready){addMessage('التسجيل غير متاح الآن. اتصلي بخدمة العملاء من قائمة الأرقام.');complaintStep='';return}const id=`CMP-${Date.now().toString().slice(-8)}`;try{const{error}=await backend.client.from('customer_complaints').insert({id,phone,complaint_text:complaintText,source:'chatbot'});if(error)throw error;addMessage(`تم تسجيل شكواك برقم ${id}. ستراجعها الإدارة وتتواصل معك.`)}catch(error){console.error('Complaint submission failed',error);addMessage('تعذر تسجيل الشكوى إلكترونيًا. استخدمي أرقام خدمة العملاء في القائمة.')}complaintStep='';complaintText='';input.placeholder='اكتبي استفسارك…'}
-  function localAnswer(text){if(/استقدام/.test(text))return 'أسعار الاستقدام تختلف حسب الجنسية والمهنة — تواصلي مع خدمة العملاء من زر «أرقام خدمة العملاء».';if(/تأجير|إيجار|ايجار/.test(text))return 'باقات التأجير الحالية تظهر من زر «أسعار التأجير» وتُقرأ من النظام مباشرة.';return 'نقدم خدمتي تأجير العمالة المنزلية والاستقدام. اختاري أحد الأزرار لعرض المعلومات المتاحة.'}
-  async function askModel(text){const node=addMessage('لحظة، أجهز لك الإجابة…');history.push({role:'user',content:text});try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-10)})});const data=await r.json();if(!r.ok)throw new Error(data.error||'chat unavailable');node.textContent=data.reply;history.push({role:'assistant',content:data.reply})}catch{node.textContent=localAnswer(text);history.push({role:'assistant',content:node.textContent})}messages.scrollTop=messages.scrollHeight}
-  async function send(text){if(busy||!text.trim())return;busy=true;addMessage(text,'user');input.value='';try{if(complaintStep==='details'){complaintText=text.trim();if(complaintText.length<8){addMessage('أضيفي تفاصيل أكثر قليلًا حتى نتمكن من تسجيل الشكوى.');return}complaintStep='phone';addMessage('شكرًا. سيُرسل وصف الشكوى ورقم هاتفك إلى الإدارة للمتابعة. اكتبي رقم الهاتف الآن.');input.placeholder='رقم الهاتف';return}if(complaintStep==='phone'){await saveComplaint(text);return}if(/شكوى|اشتكي|بلاغ|complaint|complain/i.test(text)){startComplaint();return}if(/رقم|هاتف|اتصال|تواصل|جوال/.test(text)){addContacts();return}if(/استقدام/.test(text)){addPrices('recruitment');return}if(/تأجير|إيجار|ايجار/.test(text)){addPrices('rental');return}await askModel(text)}finally{busy=false;input.focus()}}
-  launch.addEventListener('click',open);shell.querySelector('.support-chat-close').addEventListener('click',()=>{panel.hidden=true;shell.classList.remove('is-open');launch.setAttribute('aria-expanded','false');launch.focus()});
-  shell.querySelectorAll('[data-chat-choice]').forEach(button=>button.addEventListener('click',()=>{open();const choice=button.dataset.chatChoice,label={complaint:'تقديم شكوى',contact:'أرقام خدمة العملاء',rental:'أسعار التأجير',recruitment:'أسعار الاستقدام'}[choice];addMessage(label,'user');if(choice==='complaint'){startComplaint();return}complaintStep='';complaintText='';input.placeholder='اكتبي استفسارك…';if(choice==='contact')addContacts();else addPrices(choice)}));
-  form.addEventListener('submit',e=>{e.preventDefault();send(input.value)});input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+
+  const panel = shell.querySelector('.support-chat-panel');
+  const launch = shell.querySelector('.support-chat-launch');
+  const input = shell.querySelector('textarea');
+  const messages = shell.querySelector('.support-chat-messages');
+  const backend = window.RakaezBackend;
+  const form = shell.querySelector('.support-chat-form');
+
+  let history = [];
+  let step = '';
+  let draftText = '';
+  let busy = false;
+
+  function addMessage(text, who = 'assistant') {
+    const node = document.createElement('div');
+    node.className = `support-message ${who}`;
+    node.textContent = text;
+    messages.append(node);
+    messages.scrollTop = messages.scrollHeight;
+    return node;
+  }
+
+  function addCard(build) {
+    const box = document.createElement('div');
+    box.className = 'support-message assistant support-chat-card';
+    build(box);
+    messages.append(box);
+    messages.scrollTop = messages.scrollHeight;
+    return box;
+  }
+
+  function addLink(box, href, label) {
+    const a = document.createElement('a');
+    a.className = 'support-chat-link';
+    a.href = href;
+    a.textContent = label;
+    box.append(a);
+    return a;
+  }
+
+  function row(box, label, value) {
+    const r = document.createElement('div');
+    r.className = 'support-chat-row';
+    const s = document.createElement('span');
+    s.textContent = label;
+    const b = document.createElement('b');
+    b.textContent = value;
+    if (/^[\d+]+$/.test(value)) b.setAttribute('dir', 'ltr');
+    r.append(s, b);
+    box.append(r);
+    return r;
+  }
+
+  function resetFlow(placeholder = 'اكتبي استفسارك…') {
+    step = '';
+    draftText = '';
+    input.placeholder = placeholder;
+  }
+
+  let brandCache = null;
+  async function getBrand() {
+    if (brandCache) return brandCache;
+    try {
+      const r = await fetch('/api/public/brand', { cache: 'no-store' });
+      brandCache = r.ok ? await r.json() : {};
+    } catch (e) { brandCache = {}; }
+    return brandCache;
+  }
+
+  async function addContacts() {
+    const b = await getBrand();
+    const phone = String(b.phone || UNIFIED).trim();
+    const whatsapp = String(b.whatsapp || UNIFIED).replace(/\D/g, '');
+    addMessage('هذه أرقام خدمة العملاء. نستقبل اتصالك ورسائلك.');
+    addCard(box => {
+      row(box, 'الرقم الموحد', phone);
+      const links = document.createElement('div');
+      links.className = 'support-chat-row';
+      const call = document.createElement('a');
+      call.href = 'tel:' + phone.replace(/\s/g, '');
+      call.textContent = 'اتصال';
+      const wa = document.createElement('a');
+      wa.href = 'https://wa.me/966' + whatsapp.replace(/^0+/, '');
+      wa.target = '_blank';
+      wa.rel = 'noopener';
+      wa.textContent = 'واتساب';
+      links.append(call, wa);
+      box.append(links);
+      if (b.email && String(b.email).trim()) {
+        const em = document.createElement('small');
+        em.textContent = 'البريد: ' + String(b.email).trim();
+        box.append(em);
+      }
+    });
+    addMessage('هل أساعدك في شيء آخر؟');
+  }
+
+  async function addPrices(kind) {
+    addCard(box => {
+      const title = document.createElement('b');
+      title.textContent = kind === 'rental' ? 'باقات التأجير الحالية' : 'أسعار الاستقدام';
+      box.append(title);
+      if (kind === 'rental') {
+        box.dataset.pending = 'rental';
+        const note = document.createElement('small');
+        note.textContent = 'جارٍ قراءة الأسعار من النظام…';
+        box.append(note);
+        fetch('/api/public/packages', { cache: 'no-store' })
+          .then(r => (r.ok ? r.json() : []))
+          .then(list => {
+            note.remove();
+            if (!Array.isArray(list) || !list.length) {
+              const empty = document.createElement('small');
+              empty.textContent = 'الأسعار تُحدَّث حاليًا — تواصلي مع خدمة العملاء.';
+              box.append(empty);
+              return;
+            }
+            const ul = document.createElement('ul');
+            ul.style.margin = '0';
+            ul.style.paddingInlineStart = '18px';
+            for (const p of list) {
+              const li = document.createElement('li');
+              li.textContent = p.name + ' — ' + p.price + ' ريال' + (p.days ? ' / ' + p.days + ' يوم' : '');
+              ul.append(li);
+            }
+            box.append(ul);
+            const src = document.createElement('small');
+            src.textContent = 'الأسعار تُقرأ من النظام مباشرة وتتحدث مع كل تغيير.';
+            box.append(src);
+          })
+          .catch(() => {
+            note.textContent = 'تعذر قراءة الأسعار الآن — تواصلي مع خدمة العملاء.';
+          });
+      } else {
+        const note = document.createElement('small');
+        note.textContent = 'أسعار الاستقدام تختلف حسب الجنسية والمهنة. اكتبي التفاصيل أو تواصلي مع خدمة العملاء لمعرفة السعر الحالي.';
+        box.append(note);
+      }
+    });
+  }
+
+  function startComplaint() {
+    draftText = '';
+    step = 'complaint-details';
+    addMessage('اكتبي تفاصيل الشكوى باختصار، وبعدها سأطلب رقم هاتفك لتسجيلها ومتابعتها.');
+    input.placeholder = 'تفاصيل الشكوى…';
+  }
+
+  function startInquiry() {
+    draftText = '';
+    step = 'inquiry-details';
+    addMessage('اكتبي استفسارك باختصار، وسنسجله ونرجع لك.');
+    input.placeholder = 'اكتبي استفسارك…';
+  }
+
+  function startFollowup() {
+    step = 'followup-number';
+    addMessage('اكتبي رقم الاستفسار أو الطلب، مثال: RQ-123456.');
+    input.placeholder = 'رقم الاستفسار';
+  }
+
+  function digits(value) {
+    return value.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  }
+
+  function validPhone(raw) {
+    const n = digits(raw).replace(/\D/g, '').length;
+    return n >= 8 && n <= 15;
+  }
+
+  async function saveInquiry(rawPhone) {
+    const phone = digits(rawPhone).trim();
+    const id = `RQ-${Date.now().toString().slice(-6)}`;
+    if (!backend?.ready) {
+      addMessage('التسجيل غير متاح الآن. اكتبي استفسارك من صفحة «اطلب خدمتك» أو تواصلي مع خدمة العملاء.');
+      resetFlow();
+      return;
+    }
+    try {
+      const { error } = await backend.client.from('customer_requests').insert({
+        id,
+        customer_name: 'استفسار من المحادثة',
+        mobile: phone,
+        service: 'الاستقدام',
+        nationality: '',
+        profession: '',
+        notes: draftText
+      });
+      if (error) throw error;
+      addMessage('تم تسجيل استفسارك.');
+      addCard(box => {
+        const t = document.createElement('b');
+        t.textContent = 'رقم الاستفسار ' + id;
+        const note = document.createElement('small');
+        note.textContent = 'لم يتم تأجير أو استقدام أي عاملة بعد. فريقنا يراجع الاستفسار ويتواصل معك خلال يوم عمل.';
+        box.append(t, note);
+        addLink(box, 'track.html?no=' + encodeURIComponent(id), 'متابعة حالة الاستفسار');
+      });
+    } catch (error) {
+      console.error('Inquiry submission failed', error);
+      addMessage('تعذر تسجيل الاستفسار إلكترونيًا. استخدمي صفحة «اطلب خدمتك» أو أرقام خدمة العملاء.');
+    }
+    resetFlow();
+  }
+
+  async function saveComplaint(rawPhone) {
+    const phone = digits(rawPhone).trim();
+    const id = `CMP-${Date.now().toString().slice(-8)}`;
+    if (!backend?.ready) {
+      addMessage('التسجيل غير متاح الآن. اتصلي بخدمة العملاء من قائمة الأرقام.');
+      resetFlow();
+      return;
+    }
+    try {
+      const { error } = await backend.client.from('customer_complaints').insert({
+        id, phone, complaint_text: draftText, source: 'chatbot'
+      });
+      if (error) throw error;
+      addMessage('تم تسجيل شكواك.');
+      addCard(box => {
+        const t = document.createElement('b');
+        t.textContent = 'رقم الشكوى ' + id;
+        const note = document.createElement('small');
+        note.textContent = 'تراجعها الإدارة وتتواصل معك على جوالك.';
+        box.append(t, note);
+      });
+    } catch (error) {
+      console.error('Complaint submission failed', error);
+      addMessage('تعذر تسجيل الشكوى إلكترونيًا. استخدمي أرقام خدمة العملاء في القائمة.');
+    }
+    resetFlow();
+  }
+
+  function showFollowup(rawNo) {
+    const no = digits(rawNo).trim().toUpperCase();
+    if (!/^[A-Z]{2}-?\d{3,}/.test(no)) {
+      addMessage('الرقم غير واضح. مثال على الصيغة: RQ-123456.');
+      return;
+    }
+    addMessage('سنفتح صفحة المتابعة برقم ' + no + '. أدخلي رقم جوالك المسجل لعرض الحالة.');
+    addCard(box => {
+      const t = document.createElement('b');
+      t.textContent = no;
+      box.append(t);
+      addLink(box, 'track.html?no=' + encodeURIComponent(no), 'فتح صفحة المتابعة');
+    });
+    resetFlow();
+  }
+
+  function showWorkers() {
+    addMessage('بطاقات العاملات المتاحات تُحدَّث من النظام، ويمكنك تصفيتها حسب الجنسية والمهنة والخدمة.');
+    addCard(box => {
+      const t = document.createElement('b');
+      t.textContent = 'العاملات المتاحات';
+      box.append(t);
+      addLink(box, 'workers.html', 'عرض العاملات المتاحات');
+    });
+    resetFlow();
+  }
+
+  function syncVisualViewport() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    shell.style.setProperty('--chat-visual-height', `${viewport.height}px`);
+    shell.style.setProperty('--chat-visual-top', `${viewport.offsetTop}px`);
+  }
+  syncVisualViewport();
+  window.visualViewport?.addEventListener('resize', syncVisualViewport);
+  window.visualViewport?.addEventListener('scroll', syncVisualViewport);
+  window.addEventListener('orientationchange', () => setTimeout(syncVisualViewport, 120));
+
+  function open() {
+    panel.hidden = false;
+    shell.classList.add('is-open');
+    launch.setAttribute('aria-expanded', 'true');
+    if (!window.matchMedia('(max-width: 767px)').matches) input.focus();
+  }
+
+  function localAnswer(text) {
+    if (/استقدام/.test(text)) return 'أسعار الاستقدام تختلف حسب الجنسية والمهنة — تواصلي مع خدمة العملاء من زر «أرقام خدمة العملاء».';
+    if (/تأجير|إيجار|ايجار/.test(text)) return 'باقات التأجير الحالية تظهر من زر «أسعار التأجير» وتُقرأ من النظام مباشرة.';
+    return 'نقدم خدمتي تأجير العمالة المنزلية والاستقدام. اختاري أحد الأزرار لعرض المعلومات المتاحة.';
+  }
+
+  async function askModel(text) {
+    const node = addMessage('لحظة، أجهز لك الإجابة…');
+    history.push({ role: 'user', content: text });
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history.slice(-10) })
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'chat unavailable');
+      node.textContent = data.reply;
+      history.push({ role: 'assistant', content: data.reply });
+    } catch {
+      node.textContent = localAnswer(text);
+      history.push({ role: 'assistant', content: node.textContent });
+    }
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  async function send(text) {
+    if (busy || !text.trim()) return;
+    busy = true;
+    addMessage(text, 'user');
+    input.value = '';
+    try {
+      if (step === 'complaint-details') {
+        draftText = text.trim();
+        if (draftText.length < 8) { addMessage('أضيفي تفاصيل أكثر قليلًا حتى نتمكن من تسجيل الشكوى.'); return; }
+        step = 'complaint-phone';
+        addMessage('شكرًا. سيُرسل وصف الشكوى ورقم هاتفك إلى الإدارة للمتابعة. اكتبي رقم الهاتف الآن.');
+        input.placeholder = 'رقم الهاتف';
+        return;
+      }
+      if (step === 'complaint-phone') {
+        if (!validPhone(text)) { addMessage('رقم الهاتف غير واضح. أرسليه مع مفتاح الدولة إن أمكن.'); return; }
+        await saveComplaint(text);
+        return;
+      }
+      if (step === 'inquiry-details') {
+        draftText = text.trim();
+        if (draftText.length < 6) { addMessage('أضيفي تفاصيل أكثر قليلًا حتى نسجل الاستفسار بشكل واضح.'); return; }
+        step = 'inquiry-phone';
+        addMessage('تمام. اكتبي رقم جوالك لنرجع لك عليه.');
+        input.placeholder = 'رقم الجوال';
+        return;
+      }
+      if (step === 'inquiry-phone') {
+        if (!validPhone(text)) { addMessage('رقم الجوال غير واضح. أرسليه مع مفتاح الدولة إن أمكن.'); return; }
+        await saveInquiry(text);
+        return;
+      }
+      if (step === 'followup-number') { showFollowup(text); return; }
+      if (/شكوى|اشتكي|بلاغ|complaint|complain/i.test(text)) { startComplaint(); return; }
+      if (/رقم|هاتف|اتصال|تواصل|جوال/.test(text)) { await addContacts(); return; }
+      if (/استقدام/.test(text)) { await addPrices('recruitment'); return; }
+      if (/تأجير|إيجار|ايجار/.test(text)) { await addPrices('rental'); return; }
+      await askModel(text);
+    } finally {
+      busy = false;
+      input.focus();
+    }
+  }
+
+  launch.addEventListener('click', open);
+  shell.querySelector('.support-chat-close').addEventListener('click', () => {
+    panel.hidden = true;
+    shell.classList.remove('is-open');
+    launch.setAttribute('aria-expanded', 'false');
+    launch.focus();
+  });
+
+  const labels = {
+    contact: 'أرقام خدمة العملاء',
+    inquiry: 'استفسار جديد عن خدمة',
+    followup: 'متابعة استفسار سابق',
+    complaint: 'تقديم شكوى',
+    rental: 'أسعار التأجير',
+    recruitment: 'أسعار الاستقدام',
+    workers: 'العاملات المتاحات'
+  };
+
+  shell.querySelectorAll('[data-chat-choice]').forEach(button => {
+    button.addEventListener('click', async () => {
+      open();
+      const choice = button.dataset.chatChoice;
+      addMessage(labels[choice] || '', 'user');
+      if (choice !== 'complaint' && choice !== 'inquiry' && choice !== 'followup') resetFlow();
+      if (choice === 'contact') { await addContacts(); return; }
+      if (choice === 'complaint') { startComplaint(); return; }
+      if (choice === 'inquiry') { startInquiry(); return; }
+      if (choice === 'followup') { startFollowup(); return; }
+      if (choice === 'workers') { showWorkers(); return; }
+      await addPrices(choice);
+    });
+  });
+
+  form.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+  });
 })();
-
-
