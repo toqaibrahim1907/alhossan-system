@@ -771,3 +771,55 @@ a:hover{color:var(--bs-link-hover-color)}
 .btn-primary{--bs-btn-bg:#00CFB4;--bs-btn-border-color:#00CFB4;--bs-btn-hover-bg:#00BEA6;--bs-btn-hover-border-color:#00BEA6;
   --bs-btn-active-bg:#00BEA6;--bs-btn-active-border-color:#00BEA6;--bs-btn-color:#06231F;--bs-btn-hover-color:#06231F;
   --bs-btn-active-color:#06231F;--bs-btn-disabled-bg:#00CFB4;--bs-btn-disabled-border-color:#00CFB4}
+
+/* ===== header social icons (desktop) ===== */
+.hdr-social{position:absolute;right:26px;top:50%;transform:translateY(-50%);display:flex;align-items:center;
+  gap:16px;z-index:62}
+.hdr-social .util-social-item{width:18px;height:18px;opacity:.72}
+.hdr-social .util-social-item svg{width:18px;height:18px}
+:root:not([data-site-theme="etkaa-dark"]) .site-header.is-stuck .hdr-social .util-social-item{color:rgba(11,79,69,.72);opacity:.85}
+@media(min-width:993px){.site-header .wa-pill{display:none}}
+@media(max-width:992px){.hdr-social{display:none}}
+
+/* ===== floating WhatsApp (desktop only, bottom left) ===== */
+.wa-float{position:fixed;left:26px;bottom:26px;z-index:1030;display:inline-flex;align-items:center;gap:10px;
+  height:52px;padding:0 20px;border-radius:999px;background:var(--dg);color:#FBF7EF;text-decoration:none;
+  font-size:15px;font-weight:600;letter-spacing:.01em;box-shadow:0 18px 34px -22px rgba(6,22,20,.72);
+  animation:waFloatIn .55s cubic-bezier(.2,.7,.25,1) both}
+.wa-float svg{width:22px;height:22px;display:block;flex:none}
+.wa-float::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(0,207,180,.55);
+  animation:waPulse 3.4s ease-out infinite;pointer-events:none}
+.wa-float:hover,.wa-float:focus-visible{background:#0A423A;color:#fff}
+.wa-float:focus-visible{outline:2px solid var(--tq);outline-offset:3px}
+@keyframes waFloatIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes waPulse{0%{transform:scale(1);opacity:.6}72%{transform:scale(1.13);opacity:0}100%{transform:scale(1.13);opacity:0}}
+@media(max-width:992px){.wa-float{display:none}}
+@media(prefers-reduced-motion:reduce){.wa-float,.wa-float::after{animation:none}}
+
+/* ===== chat sits bottom right ===== */
+.support-chat{left:auto;right:26px;display:flex;flex-direction:column-reverse;align-items:flex-start}
+@media(max-width:992px){.support-chat{left:auto;right:16px;bottom:16px}}
+.support-chat.open .support-chat-panel,.support-chat.is-open .support-chat-panel{display:flex;flex-direction:column;max-height:calc(100dvh - 150px)}
+.support-chat-messages{flex:1 1 auto;min-height:0}
+.support-chat-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px;overflow:auto}
+.support-chat-actions button{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border:1px solid var(--line);background:var(--surface);color:var(--heading);border-radius:12px;
+  padding:10px 12px;font-size:13.5px;font-weight:500;text-align:start;cursor:pointer;font-family:inherit;
+  transition:border-color .2s ease,color .2s ease}
+.support-chat-actions button::after{content:"←";color:var(--tq);font-size:15px;line-height:1}
+.support-chat-actions button:hover{border-color:var(--tq);color:var(--tq)}
+.support-chat-actions button:last-child:nth-child(odd){grid-column:1 / -1}
+.support-chat-card a.support-chat-link{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:8px 16px;
+  border-radius:999px;background:var(--tq);color:var(--btnfg);font-size:13px;font-weight:600;text-decoration:none;
+  justify-self:start;width:max-content}
+.support-chat-card{display:grid;gap:6px;background:var(--card);border:1px solid var(--cardline);border-radius:14px;padding:12px 14px}
+.support-chat-card b{font-size:16px;color:var(--heading);letter-spacing:.02em}
+.support-chat-card small{font-size:12px;color:var(--muted)}
+.support-chat-card .support-chat-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.support-chat-card a{color:var(--tq);font-weight:600;text-decoration:none;font-size:13px}
+
+/* ===== phone hero image made for portrait ===== */
+@media(max-width:767px){
+  .hero-image{background-image:url('../assets/images/etkaa-hero-mobile.jpg');
+    background-position:center center;background-size:cover}
+}

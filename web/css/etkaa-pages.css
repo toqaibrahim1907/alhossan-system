@@ -575,3 +575,9 @@ body.page-contact .contact-map-frame{
   background:var(--card);
   overflow:hidden;
 }
+
+/* header social icons on inner pages (cream header) */
+:root:not([data-site-theme="etkaa-dark"]) body:not(.page-home) .site-header .hdr-social .util-social-item{
+  color:rgba(11,79,69,.72);opacity:.82}
+:root[data-site-theme="etkaa-dark"] body:not(.page-home) .site-header .hdr-social .util-social-item{
+  color:#FBF7EF;opacity:.72}
