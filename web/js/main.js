@@ -275,6 +275,8 @@ loadPublishedContent();
     if (p && p.catch) p.catch(function () { });
   }
   function apply() {
+    var isPhone = !!(phone && phone.matches);
+    v.setAttribute('poster', isPhone ? 'assets/images/hero-frame-tall.jpg' : 'assets/images/hero-frame-wide.jpg');
     if (mq && mq.matches) { try { v.pause(); } catch (e) { } return; }
     load(triedWebm ? 'webm' : 'mp4');
     play();
