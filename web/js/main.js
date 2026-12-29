@@ -252,3 +252,26 @@ loadPublishedContent();
   }
   if (seen) reveal(false); else window.setTimeout(function () { reveal(true); }, 900);
 })();
+
+/* Hero video: respect reduced motion, keep the photo as the fallback, allow ?hero=video on phones. */
+(function () {
+  var v = document.querySelector('.hero-video');
+  if (!v) return;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function apply() {
+    if (mq && mq.matches) { try { v.pause(); } catch (e) { } return; }
+    var p = v.play();
+    if (p && p.catch) p.catch(function () { });
+  }
+  apply();
+  if (mq) {
+    if (mq.addEventListener) mq.addEventListener('change', apply);
+    else if (mq.addListener) mq.addListener(apply);
+  }
+  v.addEventListener('error', function () { v.style.display = 'none'; }, true);
+  var last = v.querySelector('source:last-of-type');
+  if (last) last.addEventListener('error', function () { v.style.display = 'none'; });
+  try {
+    if (/[?&]hero=video\b/.test(location.search)) document.documentElement.classList.add('hero-video-mobile');
+  } catch (e) { }
+})();
