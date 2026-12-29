@@ -781,3 +781,24 @@ html.site-pop-open{overflow:hidden}
 .page-hero .jrB-hero-cta{margin-top:24px}
 .jrB-note{margin:38px 0 0;font-size:15px;color:rgba(251,247,239,.72)}
 @media(max-width:900px){.page-hero .jrB-hero-cta{margin-top:18px;padding:14px 26px;font-size:16px}.jrB-note{margin-top:26px}}
+
+/* ============ زر «اطلب خدمتك» في نهاية الصفحة: مقروء وبيشتغل في كل الحالات ============ */
+.etkaa-band{position:relative;z-index:1}
+.etkaa-band-btn,
+.promise .btn{
+  position:relative;z-index:3;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:52px;text-decoration:none;border:0;pointer-events:auto;
+}
+.etkaa-band-btn:link,
+.etkaa-band-btn:visited{color:#FBF7EF}
+.promise .btn:link,
+.promise .btn:visited{color:var(--btnfg)}
+:root[data-site-theme="etkaa-dark"] .etkaa-band-btn:link,
+:root[data-site-theme="etkaa-dark"] .etkaa-band-btn:visited{color:var(--btnfg)}
+:root[data-site-theme="etkaa-dark"] .promise .btn:link,
+:root[data-site-theme="etkaa-dark"] .promise .btn:visited{color:var(--btnfg)}
+@media(max-width:900px){
+  .etkaa-band-btn{width:100%;min-height:54px;font-size:15px}
+  .promise .btn{min-height:54px}
+}

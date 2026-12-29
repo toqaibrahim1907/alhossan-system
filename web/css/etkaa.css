@@ -208,7 +208,7 @@ button{font-family:inherit}
 .navbar-toggler-icon{display:block;width:18px;height:2px;background:var(--navon);position:absolute;left:11px;top:19px;box-shadow:0 6px 0 var(--navon),0 -6px 0 var(--navon)}
 /* ===== hero ===== */
 .hero{position:relative;min-height:880px;overflow:hidden;background:#0B1714}
-.hero-image{position:absolute;inset:0;background:#0B1714 url('../assets/images/etkaa-hero.jpg') center center/cover no-repeat;filter:var(--herofilter)}
+.hero-image{position:absolute;inset:0;background:#0B1714 url('../assets/images/hero-frame-wide.jpg') center center/cover no-repeat;filter:var(--herofilter)}
 .hero-mask{position:absolute;inset:0;background:var(--heromask);pointer-events:none}
 .hero-glow{position:absolute;inset:0;background:var(--heroglow);pointer-events:none}
 .hero-content{position:relative;z-index:5;padding-top:236px;padding-bottom:150px;text-align:center}
@@ -820,7 +820,7 @@ a:hover{color:var(--bs-link-hover-color)}
 
 /* ===== phone hero image made for portrait ===== */
 @media(max-width:767px){
-  .hero-image{background-image:url('../assets/images/etkaa-hero-mobile.jpg');
+  .hero-image{background-image:url('../assets/images/hero-frame-tall.jpg');
     background-position:center center;background-size:cover}
 }
 
