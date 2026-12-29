@@ -253,25 +253,44 @@ loadPublishedContent();
   if (seen) reveal(false); else window.setTimeout(function () { reveal(true); }, 900);
 })();
 
-/* Hero video: respect reduced motion, keep the photo as the fallback, allow ?hero=video on phones. */
+/* Hero video: tall file on phones, wide file on desktop, photo as the fallback. */
 (function () {
   var v = document.querySelector('.hero-video');
   if (!v) return;
+  var wide = v.getAttribute('data-src-wide') || 'assets/video/hero-loop';
+  var tall = v.getAttribute('data-src-tall') || 'assets/video/hero-portrait';
+  var phone = window.matchMedia ? window.matchMedia('(max-width:767px)') : null;
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  function apply() {
-    if (mq && mq.matches) { try { v.pause(); } catch (e) { } return; }
+  var triedWebm = false, current = '';
+  function base() { return phone && phone.matches ? tall : wide; }
+  function load(ext) {
+    var next = base() + '.' + ext;
+    if (next === current) return;
+    current = next;
+    v.src = next;
+    v.load();
+  }
+  function play() {
     var p = v.play();
     if (p && p.catch) p.catch(function () { });
   }
+  function apply() {
+    if (mq && mq.matches) { try { v.pause(); } catch (e) { } return; }
+    load(triedWebm ? 'webm' : 'mp4');
+    play();
+  }
+  v.addEventListener('error', function () {
+    if (!triedWebm) { triedWebm = true; load('webm'); play(); }
+    else { v.style.display = 'none'; }
+  });
   apply();
   if (mq) {
     if (mq.addEventListener) mq.addEventListener('change', apply);
     else if (mq.addListener) mq.addListener(apply);
   }
-  v.addEventListener('error', function () { v.style.display = 'none'; }, true);
-  var last = v.querySelector('source:last-of-type');
-  if (last) last.addEventListener('error', function () { v.style.display = 'none'; });
-  try {
-    if (/[?&]hero=video\b/.test(location.search)) document.documentElement.classList.add('hero-video-mobile');
-  } catch (e) { }
+  if (phone) {
+    var onSwap = function () { current = ''; apply(); };
+    if (phone.addEventListener) phone.addEventListener('change', onSwap);
+    else if (phone.addListener) phone.addListener(onSwap);
+  }
 })();
