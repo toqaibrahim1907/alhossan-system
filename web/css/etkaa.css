@@ -823,3 +823,15 @@ a:hover{color:var(--bs-link-hover-color)}
   .hero-image{background-image:url('../assets/images/etkaa-hero-mobile.jpg');
     background-position:center center;background-size:cover}
 }
+
+/* ===== Hero video (added Dec 29) ===== */
+.hero-image{isolation:isolate}
+.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;
+  display:block;border:0;pointer-events:none;z-index:0}
+@media (max-width:767px){
+  .hero-video{display:none}
+  html.hero-video-mobile .hero-video{display:block;object-position:center center}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero-video{display:none !important}
+}
