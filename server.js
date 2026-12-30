@@ -254,6 +254,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
  if(u==='/api/reviews')return site.handleReviews(req,res,send);
  if(u==='/api/public/requests'&&req.method==='POST')return site.handlePublicPost(req,res,send,'requests');
  if(u==='/api/public/complaints'&&req.method==='POST')return site.handlePublicPost(req,res,send,'complaints');
+ if(u==='/api/public/subscribers'&&req.method==='POST')return site.handlePublicPost(req,res,send,'subscribers');
  if(u==='/api/public/packages'){const pk=await list('packages',0);return send(res,200,pk.map(p=>({name:p.name,days:p.days,price:p.price})))}
  if(u==='/api/public/track'){const no=(url.searchParams.get('no')||'').trim(),ph=(url.searchParams.get('phone')||'').replace(/\D/g,'').slice(-9);
   const phOk=c=>{const p=String(c&&c.phone||'').replace(/\D/g,'').slice(-9);return p&&ph&&p===ph};

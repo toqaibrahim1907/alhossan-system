@@ -161,9 +161,26 @@ ${pkgLine||'لا توجد أسعار مسجّلة حاليًا — وجّه ال
   if(ex)await store.update(ex.id,rec);else await store.insert('site_files',rec,today());
   send(res,200,{data:{path:p}});
  }
- // ===== استقبال طلبات وشكاوى الزوار =====
+ // ===== استقبال طلبات وشكاوى الزوار ومشتركي الموقع =====
+ const subHits=new Map(); // حد بسيط لاستمارة الاشتراك العامة (20 إرسالًا لكل IP في 10 دقائق)
+ const ipOf=req=>String(((req.headers&&req.headers['x-forwarded-for'])||'').split(',')[0]||(req.socket&&req.socket.remoteAddress)||'').replace(/^::ffff:/,'').trim();
+ function subBlocked(req){const k=ipOf(req)||'?',now=Date.now();let r=subHits.get(k);if(!r||r.until<=now){r={n:0,until:now+600000};subHits.set(k,r)}r.n++;return r.n>20}
  async function handlePublicPost(req,res,send,kind){
   const b=await jsonBody(req);
+  if(kind==='subscribers'){
+   // استمارة الاشتراك في الموقع: الاسم والجوال (والبريد اختياري) → سجل عميل بعلامة «مشترك موقع» + سجل اشتراك.
+   const name=String(b.name||'').trim().replace(/\s+/g,' ').slice(0,100);
+   const mobile=String(b.mobile||'').trim().slice(0,20);
+   const digits=mobile.replace(/\D/g,'');
+   const email=String(b.email||'').trim().slice(0,120);
+   if(name.length<2||digits.length<8||digits.length>15)return send(res,400,{error:'invalid_subscriber'});
+   if(subBlocked(req))return send(res,429,{error:'too_many_requests'});
+   const id='SUB-'+Date.now().toString().slice(-6)+crypto.randomBytes(2).toString('hex');
+   try{
+    const out=await ingest.ingestSubscriber({id,name,mobile,email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:''});
+    return send(res,200,{ok:1,data:{id,client:String(out&&out.client_id||''),repeat:!(out&&out.created)}});
+   }catch(e){console.error('Subscribe failed:',e&&e.message||e);return send(res,500,{error:'subscriber_failed'})}
+  }
   if(kind==='requests'){
    const name=String(b.customer_name||'').trim(),mobile=String(b.mobile||'').trim(),service=String(b.service||'').trim();
    if(name.length<2||name.length>100||mobile.length<8||mobile.length>20||!['التأجير','الاستقدام'].includes(service))return send(res,400,{error:'invalid_request'});
