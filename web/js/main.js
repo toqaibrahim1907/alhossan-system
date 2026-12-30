@@ -262,6 +262,14 @@ loadPublishedContent();
   var phone = window.matchMedia ? window.matchMedia('(max-width:767px)') : null;
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var current = '';
+  function play() {
+    /* the clip is a muted background loop and she wants it playing on phones too, so it is not held
+       back by the reduced-motion setting; if the browser refuses to autoplay the poster stays. */
+    if (document.hidden) return;
+    try { v.muted = true; } catch (e) { }
+    var p = v.play();
+    if (p && p.catch) p.catch(function () { });
+  }
   function apply() {
     var isPhone = !!(phone && phone.matches);
     var src = isPhone ? tall : wide;
@@ -271,11 +279,19 @@ loadPublishedContent();
       v.src = src;
       try { v.load(); } catch (e) { }
     }
-    if (mq && mq.matches) { try { v.pause(); } catch (e) { } return; }
-    var p = v.play();
-    if (p && p.catch) p.catch(function () { });
+    play();
   }
   v.addEventListener('error', function () { v.style.display = 'none'; });
+  v.addEventListener('loadeddata', play);
+  v.addEventListener('canplay', play);
+  /* iPhone: Low Power Mode and some data-saver settings block autoplay until the page is touched,
+     and a tab that was in the background comes back paused. Try again on the first touch and on return. */
+  ['touchstart', 'pointerdown', 'click', 'scroll'].forEach(function (ev) {
+    document.addEventListener(ev, play, { passive: true });
+  });
+  document.addEventListener('visibilitychange', play);
+  window.setTimeout(play, 900);
+  window.setTimeout(play, 2400);
   apply();
   if (mq) {
     if (mq.addEventListener) mq.addEventListener('change', apply);
