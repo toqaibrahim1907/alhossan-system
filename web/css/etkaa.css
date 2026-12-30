@@ -738,6 +738,15 @@ textarea.form-control{min-height:130px;resize:vertical}
 }
 /* ===== band photo framing ===== */
 .about-visual.band-visual>img{object-position:center 70%}
+/* phones and tablets: the whole photo, uncropped, with the caption laid on it like the wide band */
+@media(max-width:992px){
+  .about-visual.band-visual{height:auto;margin-top:40px;border-radius:20px;display:block}
+  .about-visual.band-visual>img{width:100%;height:auto;aspect-ratio:1672/941;object-fit:cover;object-position:center center;display:block}
+  .about-visual.band-visual::after{display:block;background:linear-gradient(180deg,rgba(3,24,26,0) 46%,rgba(3,24,26,.42) 68%,rgba(3,24,26,.86) 88%,rgba(3,24,26,.94) 100%)}
+  .about-visual.band-visual .band-cap{position:absolute;bottom:12px;right:16px;left:16px;padding:0;text-align:right}
+  .about-visual.band-visual .band-cap small{font-size:10.5px;letter-spacing:.2px}
+  .about-visual.band-visual .band-cap p{margin-top:2px;font-size:clamp(13.5px,3.5vw,20px);line-height:1.35;max-width:none;letter-spacing:0;white-space:nowrap}
+}
 /* ===== footer socials: one set ===== */
 .footer-social{gap:20px}
 .footer-social-item{opacity:.66;width:20px;height:20px}
@@ -872,6 +881,7 @@ a:hover{color:var(--bs-link-hover-color)}
 @media (max-width:767px){
   .hero-video,.hero-film{object-position:center center}
 }
+/* reduced motion: the clip stays in place and sits on its first frame, so the hero never goes empty */
 @media (prefers-reduced-motion:reduce){
-  .hero-video,.hero-film{display:none !important}
+  .hero-video,.hero-film{display:block}
 }
