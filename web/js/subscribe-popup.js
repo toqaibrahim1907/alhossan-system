@@ -86,8 +86,8 @@
       if (!backend?.ready) throw new Error('backend_unavailable');
       const { error } = await backend.client.from('subscribers').insert({ id, name, mobile, email });
       if (error) throw error;
-      form.innerHTML = '<p class="subscribe-done">وصلتنا بياناتك، وبنبلغك بكل جديد وعروض.</p>';
-      window.setTimeout(close, 2200);
+      form.innerHTML = '<div class="subscribe-success is-drawing"><svg class="subscribe-check" viewBox="0 0 52 52" aria-hidden="true"><circle class="subscribe-check-ring" cx="26" cy="26" r="22.5"/><path class="subscribe-check-mark" d="M15.5 27.4l7.2 7.2 14-14.6"/></svg><p class="subscribe-done">تم الاشتراك</p></div>';
+      window.setTimeout(close, 2400);
     } catch (error) {
       console.error('Subscribe failed', error);
       submit.disabled = false;
