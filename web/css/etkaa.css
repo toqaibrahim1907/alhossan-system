@@ -219,7 +219,7 @@ button{font-family:inherit}
 .navbar-toggler-icon{display:block;width:18px;height:2px;background:var(--navon);position:absolute;left:11px;top:19px;box-shadow:0 6px 0 var(--navon),0 -6px 0 var(--navon)}
 /* ===== hero ===== */
 .hero{position:relative;min-height:880px;overflow:hidden;background:#03181A}
-.hero-image{position:absolute;inset:0;background:#03181A url('../assets/images/etkaa-uniform-cleaning.jpg') center 42%/cover no-repeat;filter:var(--herofilter)}
+.hero-image{position:absolute;inset:0;background:#03181A url('../assets/images/hero-frame-wide.jpg') center center/cover no-repeat;filter:var(--herofilter)}
 .hero-mask{position:absolute;inset:0;background:var(--heromask);pointer-events:none}
 .hero-glow{position:absolute;inset:0;background:var(--heroglow);pointer-events:none}
 .hero-content{position:relative;z-index:5;padding-top:236px;padding-bottom:150px;text-align:center}
@@ -870,8 +870,9 @@ a:hover{color:var(--bs-link-hover-color)}
 
 /* ===== phone hero image made for portrait ===== */
 @media(max-width:767px){
-  .hero-image{background-image:url('../assets/images/etkaa-uniform-cleaning.jpg');
-    background-position:30% 40%;background-size:cover}
+  /* the hero never falls back to a separate photo: if the clip cannot paint, its own first frame shows */
+  .hero-image{background-image:url('../assets/images/hero-frame-tall.jpg');
+    background-position:0% center;background-size:cover}
 }
 
 /* ===== Hero video (added Dec 29) ===== */
@@ -879,7 +880,7 @@ a:hover{color:var(--bs-link-hover-color)}
 .hero-video,.hero-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;
   display:block;border:0;pointer-events:none;z-index:0}
 @media (max-width:767px){
-  .hero-video,.hero-film{object-position:center center}
+  .hero-video,.hero-film{object-position:0% center}
 }
 /* reduced motion: the clip stays in place and sits on its first frame, so the hero never goes empty */
 @media (prefers-reduced-motion:reduce){
