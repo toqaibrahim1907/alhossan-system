@@ -657,7 +657,7 @@ html.site-pop-open{overflow:hidden}
 
 /* ============ زر الشكوى في التذييل ============ */
 .footer-complaint{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:9px 18px;
-  border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--heading);font:inherit;
+  border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--tqtx);font:inherit;
   font-size:14px;font-weight:600;cursor:pointer;transition:border-color .18s,color .18s}
 .footer-complaint:hover,.footer-complaint:focus-visible{border-color:var(--tq);color:var(--tqtx)}
 
@@ -819,7 +819,7 @@ html.site-pop-open{overflow:hidden}
 .hero .hero-payment-alert strong{color:#FF6A5A}
 .footer-number{
   display:block;margin:0 0 10px;font-size:22px;font-weight:700;letter-spacing:.05em;
-  direction:ltr;text-align:right;color:var(--heading);text-decoration:none;
+  direction:ltr;text-align:right;color:var(--tqtx);text-decoration:none;
 }
 .footer-number:hover,.footer-number:focus-visible{color:var(--tqtx)}
 @media(max-width:767px){

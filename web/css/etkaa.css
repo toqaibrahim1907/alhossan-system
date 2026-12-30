@@ -154,6 +154,15 @@ button{font-family:inherit}
 .btn:hover,.btn:focus-visible{transform:translateY(-2px);background:var(--btnh);color:var(--btnfg);
   box-shadow:0 22px 40px -22px rgba(1,132,134,.85)}
 .btn:active{background:var(--btna);color:var(--btnfg)}
+/* filled buttons carry a white label in every state and both themes */
+.btn,.btn:hover,.btn:focus-visible,.btn:active,.btn:visited,
+.etkaa-band-btn,.etkaa-band-btn:hover,.etkaa-band-btn:focus-visible,.etkaa-band-btn:active,
+.support-chat-launch,.support-chat-launch:hover,.support-chat-launch:focus-visible,
+.subscribe-submit,.subscribe-submit:hover,.subscribe-submit:focus-visible,
+.support-chat-form button,.support-chat-form button:hover,
+.support-chat-card a.support-chat-link,.support-chat-card a.support-chat-link:hover,
+.demo-tag,.worker-order-button:hover,.worker-order-button:focus-visible{color:var(--btnfg)}
+.btn *, .etkaa-band-btn *, .support-chat-launch *, .subscribe-submit *, .demo-tag *{color:inherit}
 .btn svg{display:block;flex:none}
 .btn.btn-lg{font-size:20px;padding:18px 42px}
 .btn-light,.btn-outline-light{border:1px solid var(--rule);background:transparent;color:var(--text);box-shadow:none}
@@ -433,7 +442,20 @@ textarea.form-control{min-height:130px;resize:vertical}
 .subscribe-card .form-label{margin-top:16px}
 .subscribe-card .form-label small{font-size:12.5px;color:var(--muted);font-weight:400}
 .subscribe-submit{margin-top:20px;width:100%;justify-content:center;font-size:16px;padding:13px 24px}
-.subscribe-done{margin:18px 0 0;font-size:16px;line-height:1.8;color:var(--tqtx)}
+.subscribe-success{display:flex;flex-direction:column;align-items:center;padding:26px 0 6px;text-align:center}
+.subscribe-check{width:74px;height:74px;display:block}
+.subscribe-check-ring,.subscribe-check-mark{fill:none;stroke:var(--tq);stroke-linecap:round;stroke-linejoin:round}
+.subscribe-check-ring{stroke-width:2.6;stroke-dasharray:142;stroke-dashoffset:0}
+.subscribe-check-mark{stroke-width:3.4;stroke-dasharray:33;stroke-dashoffset:0}
+@keyframes subscribeRingDraw{from{stroke-dashoffset:142}to{stroke-dashoffset:0}}
+@keyframes subscribeTickDraw{from{stroke-dashoffset:33}to{stroke-dashoffset:0}}
+.subscribe-success.is-drawing .subscribe-check-ring{animation:subscribeRingDraw .62s cubic-bezier(.4,0,.3,1) both}
+.subscribe-success.is-drawing .subscribe-check-mark{animation:subscribeTickDraw .38s .46s cubic-bezier(.4,0,.3,1) both}
+.subscribe-done{margin:12px 0 0;font-size:18px;font-weight:700;line-height:1.7;color:var(--tqtx)}
+@media (prefers-reduced-motion:reduce){
+  .subscribe-success.is-drawing .subscribe-check-ring,
+  .subscribe-success.is-drawing .subscribe-check-mark{animation:none}
+}
 .worker-order-summary{display:flex;align-items:center;gap:16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 .worker-order-summary img{width:64px;height:64px;border-radius:12px;object-fit:cover}
 .worker-order-summary strong{display:block;font-size:18px;color:var(--heading)}
@@ -657,7 +679,7 @@ textarea.form-control{min-height:130px;resize:vertical}
     margin-top:6px;padding:8px 6px 4px}
   .drawer-theme > span{font-size:15px;font-weight:500;color:var(--muted);line-height:1}
   .drawer-social{display:block;margin:18px 0 2px;padding-top:18px;border-top:1px solid var(--line)}
-  .drawer-social .util-social{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;
+  .drawer-social .util-social{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;
     align-items:center;gap:0;width:100%}
   .drawer-social .util-social-item{display:inline-flex;align-items:center;justify-content:center;
     width:44px;height:44px;border-radius:50%;background:rgba(1,132,134,.14);color:var(--tqtx);opacity:1}
