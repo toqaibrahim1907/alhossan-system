@@ -51,6 +51,7 @@
     async function exec() {
       if (st.op === 'insert' && st.table === 'customer_requests') return publicInsert('requests', Array.isArray(st.body) ? st.body[0] : st.body);
       if (st.op === 'insert' && st.table === 'customer_complaints') return publicInsert('complaints', Array.isArray(st.body) ? st.body[0] : st.body);
+      if (st.op === 'insert' && st.table === 'subscribers') return publicInsert('subscribers', Array.isArray(st.body) ? st.body[0] : st.body);
       return dbCall(st);
     }
     return q;

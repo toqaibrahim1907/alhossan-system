@@ -72,15 +72,16 @@ if (workerResults) {
 }
 window.addEventListener('storage', event => { if (event.key !== ADMIN_STORAGE_KEY || backend?.ready) return; const cms = readAdminData().cms || {}; applyCmsImages(); applyCmsTheme(cms.theme); applyCmsSectionContent(cms.sections || []); applyCmsSectionOrder(cms.sections || []); for (const item of cms.sections || []) { const key = item.key || item, node = document.querySelector(`[data-public-section="${CSS.escape(key)}"]`); if (node && typeof item === 'object') node.hidden = item.visible === false } publicWorkers = getPublicWorkers(); renderFeaturedWorkers(); refreshPublicWorkers() });
 
+const SERVICE_LABELS = { rental: 'التأجير', recruitment: 'الاستقدام', naql: 'نقل الخدمات' };
 const requestForm = document.querySelector('#requestForm');
 if (requestForm) {
   requestForm.addEventListener('submit', async event => {
     event.preventDefault(); if (!requestForm.reportValidity()) return;
     const values = Object.fromEntries(new FormData(requestForm));
-    if (backend?.ready) { const id = `RQ-${Date.now().toString().slice(-6)}`, payload = { id, customer_name: values.name, mobile: values.mobile, service: values.service === 'rental' ? 'التأجير' : 'الاستقدام', nationality: values.nationality || '', profession: values.profession || '', notes: [values.rentalDuration ? 'مدة التأجير: ' + values.rentalDuration : '', values.notes || ''].filter(Boolean).join(' · ') }; const { error } = await backend.client.from('customer_requests').insert(payload); const message = document.querySelector('#formMessage'); if (error) { message.className = 'form-message show error'; message.textContent = 'تعذر إرسال الطلب الآن. يرجى المحاولة مجددًا أو التواصل عبر الهاتف.'; return } message.className = 'form-message show success'; message.textContent = `تم استلام طلبك بنجاح. رقم المتابعة ${id}.`; requestForm.reset(); return }
+    if (backend?.ready) { const id = `RQ-${Date.now().toString().slice(-6)}`, payload = { id, customer_name: values.name, mobile: values.mobile, service: (SERVICE_LABELS[values.service] || 'الاستقدام'), nationality: values.nationality || '', profession: values.profession || '', notes: [values.rentalDuration ? 'مدة التأجير: ' + values.rentalDuration : '', values.notes || ''].filter(Boolean).join(' · ') }; const { error } = await backend.client.from('customer_requests').insert(payload); const message = document.querySelector('#formMessage'); if (error) { message.className = 'form-message show error'; message.textContent = 'تعذر إرسال الطلب الآن. يرجى المحاولة مجددًا أو التواصل عبر الهاتف.'; return } message.className = 'form-message show success'; message.textContent = `تم استلام طلبك بنجاح. رقم المتابعة ${id}.`; requestForm.reset(); return }
     const data = readAdminData(); if (!Array.isArray(data.requests)) data.requests = [];
     const id = `RQ-${Date.now().toString().slice(-6)}`;
-    data.requests.unshift({ id, name: values.name, mobile: values.mobile, service: values.service === 'rental' ? 'التأجير' : 'الاستقدام', preference: [values.nationality || 'بدون تفضيل', values.profession || 'المهنة غير محددة'].join(' · '), date: new Date().toLocaleString('ar-SA'), status: 'لم يتم التواصل', assignee: 'غير معين', notes: [values.rentalDuration ? 'مدة التأجير: ' + values.rentalDuration : '', values.notes || ''].filter(Boolean).join(' · ') });
+    data.requests.unshift({ id, name: values.name, mobile: values.mobile, service: (SERVICE_LABELS[values.service] || 'الاستقدام'), preference: [values.nationality || 'بدون تفضيل', values.profession || 'المهنة غير محددة'].join(' · '), date: new Date().toLocaleString('ar-SA'), status: 'لم يتم التواصل', assignee: 'غير معين', notes: [values.rentalDuration ? 'مدة التأجير: ' + values.rentalDuration : '', values.notes || ''].filter(Boolean).join(' · ') });
     try { localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(data)); const message = document.querySelector('#formMessage'); message.className = 'form-message show success'; message.textContent = `تم حفظ الطلب ${id} في هذا المتصفح وسيظهر في لوحة الإدارة المحلية. لم يتم إرساله إلى خادم الشركة.`; requestForm.reset() } catch { const message = document.querySelector('#formMessage'); message.className = 'form-message show error'; message.textContent = 'تعذر حفظ الطلب محليًا. لم يتم إرساله إلى خادم الشركة.' }
   });
 }
@@ -253,46 +254,35 @@ loadPublishedContent();
   if (seen) reveal(false); else window.setTimeout(function () { reveal(true); }, 900);
 })();
 
-/* Hero video: tall file on phones, wide file on desktop, photo as the fallback. */
+/* Hero film: wide clip on desktop, portrait crop on phones, poster and the still photo as fallbacks. */
 (function () {
-  var v = document.querySelector('.hero-video');
+  var v = document.querySelector('.hero-film');
   if (!v) return;
-  var wide = v.getAttribute('data-src-wide') || 'assets/video/hero-loop';
-  var tall = v.getAttribute('data-src-tall') || 'assets/video/hero-portrait';
+  var wide = 'assets/video/hero-film.mp4', tall = 'assets/video/hero-film-portrait.mp4';
   var phone = window.matchMedia ? window.matchMedia('(max-width:767px)') : null;
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  var triedWebm = false, current = '';
-  function base() { return phone && phone.matches ? tall : wide; }
-  function load(ext) {
-    var next = base() + '.' + ext;
-    if (next === current) return;
-    current = next;
-    v.src = next;
-    v.load();
-  }
-  function play() {
+  var current = '';
+  function apply() {
+    var isPhone = !!(phone && phone.matches);
+    var src = isPhone ? tall : wide;
+    if (src !== current) {
+      current = src;
+      v.setAttribute('poster', isPhone ? 'assets/images/hero-frame-tall.jpg' : 'assets/images/hero-frame-wide.jpg');
+      v.src = src;
+      try { v.load(); } catch (e) { }
+    }
+    if (mq && mq.matches) { try { v.pause(); } catch (e) { } return; }
     var p = v.play();
     if (p && p.catch) p.catch(function () { });
   }
-  function apply() {
-    var isPhone = !!(phone && phone.matches);
-    v.setAttribute('poster', isPhone ? 'assets/images/hero-frame-tall.jpg' : 'assets/images/hero-frame-wide.jpg');
-    if (mq && mq.matches) { try { v.pause(); } catch (e) { } return; }
-    load(triedWebm ? 'webm' : 'mp4');
-    play();
-  }
-  v.addEventListener('error', function () {
-    if (!triedWebm) { triedWebm = true; load('webm'); play(); }
-    else { v.style.display = 'none'; }
-  });
+  v.addEventListener('error', function () { v.style.display = 'none'; });
   apply();
   if (mq) {
     if (mq.addEventListener) mq.addEventListener('change', apply);
     else if (mq.addListener) mq.addListener(apply);
   }
   if (phone) {
-    var onSwap = function () { current = ''; apply(); };
-    if (phone.addEventListener) phone.addEventListener('change', onSwap);
-    else if (phone.addListener) phone.addListener(onSwap);
+    if (phone.addEventListener) phone.addEventListener('change', apply);
+    else if (phone.addListener) phone.addListener(apply);
   }
 })();
