@@ -886,3 +886,12 @@ a:hover{color:var(--bs-link-hover-color)}
 @media (prefers-reduced-motion:reduce){
   .hero-video,.hero-film{display:block}
 }
+
+/* ===== support chat: compact launcher on phones (Dec 31) ===== */
+@media(max-width:767px){
+  .support-chat{left:auto;right:10px;bottom:10px}
+  .support-chat-launch{padding:8px 12px;font-size:12px;gap:5px;box-shadow:0 8px 18px -12px rgba(1,132,134,.9)}
+  .support-chat-launch>span[aria-hidden="true"]{font-size:11px;line-height:1;opacity:.9}
+  .support-chat-panel{margin-bottom:8px;max-width:calc(100vw - 20px)}
+  .site-footer{padding-bottom:92px}
+}
