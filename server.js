@@ -2,9 +2,24 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const {store,USE_SB,SB_URL,SB_KEY}=require('./store.js');
 const seedAll=require('./seed.js');
 const stripId=r=>{const {id,_rid,...x}=r;return x};
-const HDR_FIX='(function(){\nfunction one(s,r){return (r||document).querySelector(s)}\nfunction all(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}\nfunction out(){try{fetch(\'/api/logout\',{method:\'POST\'}).then(function(){location.href=\'/login\'}).catch(function(){location.href=\'/login\'})}catch(e){location.href=\'/login\'}}\nfunction fix(me){try{\n if(!me||!me.role)return;\n var bar=one(\'#topbar\');\n if(bar){\n  all(\'#topbar button,#topbar a\',bar).forEach(function(x){if(x.id!==\'tbLogout\'&&x.textContent.trim()===\'خروج\')x.style.display=\'none\'});\n  var chip=one(\'#topbar .cursor-pointer\');\n  if(!chip){var av0=one(\'#topbar .w-8.h-8\');if(av0)chip=av0.parentElement}\n  if(!chip){var kd=all(\'#topbar > div\');chip=kd.length?kd[kd.length-1]:null}\n  if(chip){\n   var n=one(\'.font-label-lg\',chip),r=one(\'.font-label-sm\',chip);\n   if(!n||!r){var lv=all(\'div\',chip).filter(function(d){return !d.children.length&&!/w-8|rounded-full/.test(d.className)});if(!n&&lv[0])n=lv[0];if(!r&&lv[1])r=lv[1]}\n   if(n)n.textContent=me.name||\'\';\n   if(r)r.textContent=me.role||\'\';\n   var av=one(\'.w-8.h-8\',chip);\n   if(av&&!me.photo&&!av.querySelector(\'img\'))av.textContent=String(me.name||\'?\').trim().charAt(0);\n   chip.style.cursor=\'pointer\';chip.title=(me.role===\'المدير\'?\'بروفايلي\':\'ملفي\');chip.onclick=function(){location.href=(me.role===\'المدير\'?\'/profile\':\'/my-file\')};\n  }\n  if(!one(\'#tbLogout\',bar)){\n   var b=document.createElement(\'button\');b.id=\'tbLogout\';b.type=\'button\';\n   b.className=\'flex items-center gap-1 px-space-sm py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-error transition-colors font-label-sm text-label-sm\';\n   b.innerHTML=\'<span class="material-symbols-outlined text-label-lg">logout</span><span>تسجيل الخروج</span>\';\n   b.onclick=out;(bar.lastElementChild||bar).appendChild(b);\n  }\n }\n var nav=one(\'#sidebar nav\');\n if(nav){\n  all(\'a[data-path="users-permissions"],a[data-path="hr-management"]\',nav).forEach(function(x){x.style.display=\'none\'});\n  if(me.role===\'المدير\'){\n   all(\'a[data-path="my-file"],a[data-path="my-leaves"]\',nav).forEach(function(x){x.style.display=\'none\'});\n   all(\':scope > div\',nav).forEach(function(g){if(g.style.display===\'none\')g.style.display=\'\'});\n  }\n  var hr=all(\':scope > div\',nav).filter(function(g){var s=one(\'span\',g);return s&&s.textContent.trim()===\'الموارد البشرية\'})[0];\n  var lo=one(\'#sbLogout\',nav);\n  if(hr&&(!hr.nextElementSibling||hr.nextElementSibling.id!==\'sbLogout\'))nav.insertBefore(hr,lo||null);\n  if(!lo){\n   var a=document.createElement(\'a\');a.id=\'sbLogout\';a.href=\'#\';\n   a.className=\'flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-error transition-colors font-body-md text-body-md mt-1\';\n   a.innerHTML=\'<span class="material-symbols-outlined text-body-lg">logout</span><span>تسجيل الخروج</span>\';\n   a.onclick=function(e){e.preventDefault();out()};nav.appendChild(a);\n  }\n }\n}catch(e){}}\nwindow.__hdrFix=fix;\nfunction boot(){fetch(\'/api/me\').then(function(r){return r.json()}).then(fix).catch(function(){})}\nboot();setTimeout(boot,400);setTimeout(boot,1200);setTimeout(boot,2600);setTimeout(boot,4000);\n})();';
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.mp4':'video/mp4','.webm':'video/webm','.json':'application/json; charset=utf-8'};
-const send=(res,c,b,ct='application/json')=>{res.writeHead(c,{'content-type':ct+'; charset=utf-8','cache-control':'no-store'});res.end(typeof b==='string'?b:JSON.stringify(b))};
+const zlib=require('node:zlib');
+const COMPRESSIBLE=/^(?:text\/|application\/(?:json|javascript|xml|manifest)|image\/svg\+xml)/i;
+const wantsEnc=req=>{const a=String((req&&req.headers&&req.headers['accept-encoding'])||'');return {br:/\bbr\b/.test(a),gz:/\bgzip\b/.test(a)}};
+const send=(res,c,b,ct='application/json')=>{
+ const str=typeof b==='string'?b:JSON.stringify(b);
+ const type=/charset=/.test(ct)?ct:ct+'; charset=utf-8';
+ const buf=Buffer.from(str,'utf8');
+ const h={'content-type':type,'cache-control':'no-store'};
+ const acc=wantsEnc(res.req);
+ const plain=()=>{h['content-length']=buf.length;res.writeHead(c,h);res.end(buf)};
+ if(buf.length>1024&&COMPRESSIBLE.test(type)&&(acc.br||acc.gz)){
+  const done=(e2,out,enc)=>{if(e2||!out)return plain();h['content-encoding']=enc;h['vary']='Accept-Encoding';h['content-length']=out.length;res.writeHead(c,h);res.end(out)};
+  if(acc.br)return zlib.brotliCompress(buf,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:4}},(e2,out)=>done(e2,out,'br'));
+  return zlib.gzip(buf,{level:6},(e2,out)=>done(e2,out,'gzip'));
+ }
+ return plain();
+};
 const body=req=>new Promise(r=>{let b='';req.on('data',c=>b+=c);req.on('end',()=>r(b?JSON.parse(b):{}))});
 const list=(e,a)=>store.list(e,a);
 const crypto=require('node:crypto');
@@ -32,7 +47,10 @@ const pgArr=v=>{if(v==null)return null;if(Array.isArray(v))return v.map(String).
   return s.split(',').map(x=>x.trim()).filter(Boolean)}
  return null};
 const isMgr=sess=>!!sess&&sess.role==='المدير';
-async function userPages(sess){if(!sess||isMgr(sess))return null;const u=sess.id?await store.get(sess.id):null;
+let EMPC=null;
+async function isEmployee(name){const n=String(name||'');if(EMPC&&Date.now()-EMPC.t<60000)return EMPC.v.some(e=>String(e.name||'')===n);
+ const rows=await list('employees',0);EMPC={t:Date.now(),v:rows};return rows.some(e=>String(e.name||'')===n)}
+async function userPages(sess,row){if(!sess||isMgr(sess))return null;const u=row!==undefined?row:(sess.id?await store.get(sess.id):null);
  const p=u?pgArr(u.pages):null;
  if(p)return new Set(['dashboard','profile','my-file','my-leaves',...p]);
  return null}
@@ -136,7 +154,30 @@ async function servePublicPage(res, page) {
  });
  return send(res, 200, html, 'text/html');
 }
-function serveStatic(res,base,rel){const r=path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[\/\\])+/,'');const ff=path.join(base,r);if(!ff.startsWith(base))return send(res,403,{error:'x'});fs.readFile(ff,(er,d)=>{if(er||d===undefined){if(!er&&d===undefined){}res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':types[path.extname(ff).toLowerCase()]||'application/octet-stream','cache-control':/\.(js|css|html)$/.test(ff)?'no-store':'public, max-age=3600'});res.end(d)})}
+const fileCache=new Map(),CACHE_MAX=2*1024*1024;
+function fileEntry(ff,cb){fs.stat(ff,(e,st)=>{if(e)return cb(e);const key=ff+'|'+st.size+'|'+Math.round(st.mtimeMs);
+ const hit=fileCache.get(key);if(hit)return cb(null,hit);
+ fs.readFile(ff,(e2,buf)=>{if(e2)return cb(e2);
+  const ent={buf,etag:'"'+st.size.toString(16)+'-'+Math.round(st.mtimeMs).toString(16)+'"',gz:null,br:null};
+  if(st.size<=CACHE_MAX){fileCache.set(key,ent);if(fileCache.size>300)fileCache.delete(fileCache.keys().next().value)}
+  cb(null,ent)})})}
+function serveFile(res,ff,opts){const o=opts||{};
+ fileEntry(ff,(er,ent)=>{if(er||!ent){res.writeHead(404);return res.end('404')}
+  const ext=path.extname(ff).toLowerCase();
+  const type=o.type||types[ext]||'application/octet-stream';
+  const h={'content-type':type,'etag':ent.etag,'cache-control':o.cache||'public, max-age=3600'};
+  const inm=String((res.req&&res.req.headers&&res.req.headers['if-none-match'])||'');
+  if(inm&&inm.split(',').map(x=>x.trim()).indexOf(ent.etag)>=0){res.writeHead(304,h);return res.end()}
+  const finish=(buf,enc)=>{if(enc){h['content-encoding']=enc;h['vary']='Accept-Encoding'}h['content-length']=buf.length;res.writeHead(200,h);res.end(buf)};
+  const acc=wantsEnc(res.req);
+  if(COMPRESSIBLE.test(type)&&ent.buf.length>1024){
+   if(acc.br){if(ent.br)return finish(ent.br,'br');return zlib.brotliCompress(ent.buf,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}},(e3,out)=>{if(e3)return finish(ent.buf,null);ent.br=out;finish(out,'br')})}
+   if(acc.gz){if(ent.gz)return finish(ent.gz,'gzip');return zlib.gzip(ent.buf,{level:6},(e3,out)=>{if(e3)return finish(ent.buf,null);ent.gz=out;finish(out,'gzip')})}
+  }
+  finish(ent.buf,null)})}
+function serveStatic(res,base,rel){const r=path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[\/\\])+/,'');const ff=path.join(base,r);if(!ff.startsWith(base))return send(res,403,{error:'x'});
+ const text=/[.](js|css|html)$/i.test(ff);
+ return serveFile(res,ff,{cache:text?'public, no-cache':'public, max-age=3600'})}
 async function toHousing(w,purpose,src){if(!(await list('housing',0)).some(h=>h.name===w.name))await ins('housing',{name:w.name,building:'سكن النرجس',room:'غرفة 1',capacity:4,purpose,entry:today(),days:0,cost:350,status:'in',source:src,created:today()});await upd(w.id,w.salary_start?{status:'housed'}:{status:'housed',salary_start:today()});await logm('دخول '+w.name+' إلى السكن: '+purpose,null,src,w.name)}
 async function outHousing(w,status,why,src){for(const h of (await list('housing',0)).filter(h=>h.name===w.name))await store.archive(h.id,'housing');await upd(w.id,{status});await logm('خروج '+w.name+' من السكن: '+why,null,src,w.name)}
 const STAGES=['new','select','contract','visa','travel','arrival','delivery','warranty','done'];
@@ -238,6 +279,7 @@ async function pruneActivity(){try{const cut=new Date(Date.now()-365*864e5).toIS
  if(n)console.log('أُرشف '+n+' حركة قديمة من سجل النشاط (أقدم من سنة)')}catch(e){}}
 
 const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://x');let u=url.pathname;
+ if(u.startsWith('/static/'))return serveStatic(res,path.join(__dirname,'public'),u.slice('/static/'.length));
  const sess=await getSess(req);const M=sess?await matrix():null;
  if(u==='/api/login'&&req.method==='POST'){const b=await body(req);
   const fk=(actIp(req)||'?')+'|'+String((b&&b.login)||'').slice(0,80);const fr=loginFails.get(fk);
@@ -248,7 +290,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   for(const s of (await list('sessions',0)).filter(x=>!x.exp||+x.exp<Date.now())){try{await store.archive(s._rid||s.id,'sessions')}catch(e){}}
   const t=crypto.randomBytes(24).toString('hex');await saveSess(t,us);res.setHeader('set-cookie','sid='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+(SESS_DAYS*86400)+((req.headers['x-forwarded-proto']==='https')?'; Secure':''));logAct({id:us.id,name:us.name,role:us.role,login:us.login},'login','users',us.name,'تسجيل دخول من '+(actIp(req)||'جهاز غير معروف'),req);return send(res,200,{ok:1,must_change:+us.must_change===1?1:0})}
  if(u==='/api/logout'){const m=/sid=([a-f0-9]+)/.exec(req.headers.cookie||'');if(m)await dropSess(m[1]);res.setHeader('set-cookie','sid=; Path=/; Max-Age=0');return send(res,200,{ok:1})}
- if(u==='/login'){return fs.readFile(path.join(__dirname,'public','login.html'),(er,d)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(d)})}
+ if(u==='/login'){return serveFile(res,path.join(__dirname,'public','login.html'),{type:'text/html; charset=utf-8',cache:'no-cache'})}
  // ===== موقع العملاء: عام بلا تسجيل دخول =====
  if(u==='/api/chat')return site.handleChat(req,res,send);
  if(u==='/api/reviews')return site.handleReviews(req,res,send);
@@ -291,6 +333,26 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
    const rec=(await list(rent?'rentals':'orders',0)).find(x=>String(x.id)===mc[2]);if(!rec){res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('العقد غير موجود')}
    const cl=(await list('clients',0)).find(x=>x.name===rec.client),wk=rec.worker?(await list('workers',0)).find(x=>x.name===rec.worker||x.ref===rec.worker):null;
    const html=require('./contract.js').render(rent?'rental':'order',rec,cl,wk,await store.settings(),today());res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(html)}}
+  if(u==='/api/summary'&&req.method==='GET'){
+   const scope=url.searchParams.get('scope')||'full';
+   const [wS,oS,cS]=await Promise.all([list('workers',0),list('orders',0),list('complaints',0)]);
+   const badges={workers:wS.length,ordersOpen:oS.filter(x=>!['delivery','warranty'].includes(x.stage)).length,complaintsOpen:cS.filter(x=>!['closed','مغلقة'].includes(x.status)).length};
+   if(scope==='badges')return send(res,200,badges);
+   const [hS,rS,mS,clS]=await Promise.all([list('housing',0),list('rentals',0),list('movements',0),list('clients',0)]);
+   const siteOk=await canPage(sess,'website-hub',M);
+   const siteRows=siteOk?await list('site_requests',0):null;
+   const phone=new Map(clS.map(c=>[String(c.name||''),String(c.phone||'')]));
+   return send(res,200,{
+    ...badges,
+    workers:wS.map(x=>({status:x.status||'',avail:x.avail||''})),
+    orders:oS.map(x=>({id:x.id,stage:x.stage||'',client:x.client||'',worker:x.worker||'',ticket:x.ticket||'',ticket_date:x.ticket_date||'',ticket_from:x.ticket_from||'',ticket_to:x.ticket_to||'',phone:phone.get(String(x.client||''))||''})),
+    housing:hS.map(x=>({name:x.name||''})),
+    complaints:cS.map(x=>({status:x.status||''})),
+    rentals:rS.map(x=>({no:x.no||'',worker:x.worker||'',client:x.client||'',city:x.city||'',end:x.end||'',price:x.price||'',status:x.status||''})),
+    movements:mS.slice(0,6).map(x=>({text:x.text||'',created:x.created||'',who:x.who||'',worker:x.worker||''})),
+    site:siteRows?siteRows.filter(r=>['لم يتم التواصل','new'].includes(r.status)).length:null
+   });
+  }
   if(u==='/api/dashboard-site-count'&&req.method==='GET'){
    if(!(await canPage(sess,'website-hub',M)))return send(res,403,{error:'ليس لديك صلاحية على هذا القسم'});
    const rows=await list('site_requests',0);
@@ -300,8 +362,8 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
    const meU=sess.id?await store.get(sess.id):null;
    if(sess.id&&(!meU||meU.status==='disabled'))return send(res,401,{error:'الحساب غير متاح'});
    if(meU){sess.name=meU.name;sess.login=meU.login;sess.role=meU.role}
-   const pgs=await userPages(sess);
-  const isEmp=!!(await list('employees',0)).find(e=>String(e.name||'')===String(sess.name||''));
+   const pgs=await userPages(sess,meU);
+  const isEmp=await isEmployee(sess.name);
   return send(res,200,{id:sess.id,name:sess.name,role:sess.role,login:sess.login||'',photo:(meU&&meU.photo)||'',phone:(meU&&meU.phone)||'',must_change:(meU&&+meU.must_change===1)?1:0,siteRole:site.siteRole(sess),perm:MENUS_ALL(sess.role,M),pages:pgs?[...pgs]:null,emp:isEmp,staff:sess.role!=='المدير'})}
  // ===== بروفايل المستخدم + التنبيهات + الصفحة الشخصية =====
  if(u==='/api/leave-balance'){const emp=url.searchParams.get('employee')||(sess&&sess.name)||'';const pols=(await list('policies',0)).filter(p=>+p.active!==0);
@@ -510,16 +572,14 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
   if(p[2]==='export.csv'){let rows=await list(e,0);const ids=url.searchParams.get('ids');if(ids)rows=rows.filter(r=>ids.split(',').includes(String(r.id)));const cols=(url.searchParams.get('cols')||'').split(',').filter(Boolean).map(c=>c.split(':'));const cs=cols.length?cols:Object.keys(rows[0]||{}).map(k=>[k,k]);
    res.writeHead(200,{'content-type':'text/csv; charset=utf-8','content-disposition':`attachment; filename="${e}.csv"`});return res.end('﻿'+[cs.map(c=>c[1]).join(','),...rows.map(r=>cs.map(c=>'"'+String(r[c[0]]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n'))}
   if(req.method==='GET'&&!p[2]){let rs=(await list(e,url.searchParams.get('archived')==='1'?1:0)).map(strip);if(sess&&e==='leaves'&&!(await canApproveLeaves(sess)))rs=rs.filter(r=>String(r.employee||'')===String(sess.name||''));if(sess&&sess.role==='موظف'&&e==='policies')rs=rs.filter(r=>+r.active!==0);rs=rs.map(r=>e==='attachments'?{...r,data:undefined}:r);if(sess&&sess.role!=='المدير'&&['orders','clients','complaints','rentals','movements'].includes(e))rs=rs.map(r=>r.assignee&&r.assignee!==sess.name?{...r,assignee:''}:r);return send(res,200,rs)}
-  if(req.method==='POST'&&!p[2]){const b=await body(req);b.created=b.created||today();if(sess&&e==='leaves'&&!(await canApproveLeaves(sess))){b.employee=sess.name;b.status='pending';}if(sess&&['orders','rentals','clients','complaints'].includes(e))b.assignee=sess.name;let genPwOut='';if(e==='users'){b.must_change=1;if(b.password){b.hash=hashPw(b.password);delete b.password}else{genPwOut=genPw();b.hash=hashPw(genPwOut)}}await rules(e,0,null,b,true,sess);const nid=await store.insert(e,b,b.created||'');logAct(sess,'create',e,actRec(e,b),'إضافة '+actRec(e,b),req);return send(res,200,{id:nid,...(genPwOut?{generated_password:genPwOut,password_note:'كلمة مرور مؤقتة تظهر مرة واحدة — انقليها للموظف ليغيّرها عند أول دخول'}:{})})}
-  if(req.method==='POST'&&p[3]==='archive'){const bfr=await store.get(+p[2]);await store.archive(+p[2],e);logAct(sess,'archive',e,actRec(e,bfr),'أرشفة '+actRec(e,bfr),req);return send(res,200,{ok:1})}
-  if(req.method==='PATCH'){const b=await body(req);const before=await store.get(+p[2]);if(!before)return send(res,404,{error:'not found'});if(sess&&e==='leaves'&&!(await canApproveLeaves(sess))){if(String(before.employee||'')!==String(sess.name||''))return send(res,403,{error:'غير مصرح'});if(b.status!=='cancelled')return send(res,403,{error:'غير مصرح'});}const pwReset=!!(e==='users'&&b.password);if(pwReset){b.hash=hashPw(b.password);b.must_change=1;delete b.password}const {id:_i,...bd}=before;await rules(e,+p[2],bd,b,false,sess);delete b.replace_worker;await upd(+p[2],b);if(e==='users'&&(b.status==='disabled'||pwReset))await dropUserSess(+p[2]);{const ACTN=(e==='leaves'&&b.status==='approved')?'approve':((e==='leaves'&&b.status==='rejected')?'reject':'edit');const recLbl=(e==='leaves')?((before.type_name||before.type||'إجازة')+' — '+(before.employee||'')):actRec(e,before);const dtl=ACTN==='approve'?('قبول طلب إجازة '+(before.employee||'')):ACTN==='reject'?('رفض طلب إجازة '+(before.employee||'')):('تعديل '+recLbl+': '+actFields(b));logAct(sess,ACTN,e,recLbl,dtl,req)}return send(res,200,{ok:1})}
+  if(req.method==='POST'&&!p[2]){const b=await body(req);b.created=b.created||today();if(sess&&e==='leaves'&&!(await canApproveLeaves(sess))){b.employee=sess.name;b.status='pending';}if(sess&&['orders','rentals','clients','complaints'].includes(e))b.assignee=sess.name;let genPwOut='';if(e==='users'){b.must_change=1;if(b.password){b.hash=hashPw(b.password);delete b.password}else{genPwOut=genPw();b.hash=hashPw(genPwOut)}}await rules(e,0,null,b,true,sess);if(e==='employees')EMPC=null;const nid=await store.insert(e,b,b.created||'');logAct(sess,'create',e,actRec(e,b),'إضافة '+actRec(e,b),req);return send(res,200,{id:nid,...(genPwOut?{generated_password:genPwOut,password_note:'كلمة مرور مؤقتة تظهر مرة واحدة — انقليها للموظف ليغيّرها عند أول دخول'}:{})})}
+  if(req.method==='POST'&&p[3]==='archive'){const bfr=await store.get(+p[2]);await store.archive(+p[2],e);if(e==='employees')EMPC=null;logAct(sess,'archive',e,actRec(e,bfr),'أرشفة '+actRec(e,bfr),req);return send(res,200,{ok:1})}
+  if(req.method==='PATCH'){const b=await body(req);const before=await store.get(+p[2]);if(!before)return send(res,404,{error:'not found'});if(sess&&e==='leaves'&&!(await canApproveLeaves(sess))){if(String(before.employee||'')!==String(sess.name||''))return send(res,403,{error:'غير مصرح'});if(b.status!=='cancelled')return send(res,403,{error:'غير مصرح'});}const pwReset=!!(e==='users'&&b.password);if(pwReset){b.hash=hashPw(b.password);b.must_change=1;delete b.password}const {id:_i,...bd}=before;await rules(e,+p[2],bd,b,false,sess);delete b.replace_worker;await upd(+p[2],b);if(e==='employees')EMPC=null;if(e==='users'&&(b.status==='disabled'||pwReset))await dropUserSess(+p[2]);{const ACTN=(e==='leaves'&&b.status==='approved')?'approve':((e==='leaves'&&b.status==='rejected')?'reject':'edit');const recLbl=(e==='leaves')?((before.type_name||before.type||'إجازة')+' — '+(before.employee||'')):actRec(e,before);const dtl=ACTN==='approve'?('قبول طلب إجازة '+(before.employee||'')):ACTN==='reject'?('رفض طلب إجازة '+(before.employee||'')):('تعديل '+recLbl+': '+actFields(b));logAct(sess,ACTN,e,recLbl,dtl,req)}return send(res,200,{ok:1})}
   return send(res,404,{error:'not found'})}
  if(!u.startsWith('/api/')&&!u.startsWith('/static/')&&req.method==='GET'&&sess){const sl=(u==='/'?'dashboard':u.slice(1).replace(/[^a-z-]/g,''));if(PAGEMENU[sl]!==undefined)logOpen(sess,sl,req)}
  if(u==='/')u='/dashboard';
  const f=u.startsWith('/static/')?path.join(__dirname,'public',path.basename(u)):path.join(__dirname,'pages',u.slice(1).replace(/[^a-z-]/g,'')+'.html');
- fs.readFile(f,(er,d)=>{if(er){res.writeHead(404);return res.end('404')}
-  if(/\.html$/.test(f)&&String(f).includes(path.join(__dirname,'pages'))){let h=String(d);const inj='<script>'+HDR_FIX+'</script>';h=h.includes('</body>')?h.replace('</body>',inj+'</body>'):h+inj;res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(h)}
-  res.writeHead(200,{'content-type':types[path.extname(f)]||'text/plain','cache-control':/\.(html|js|css)$/.test(f)?'no-store':'public, max-age=3600'});res.end(d)})}catch(err){send(res,String(err.message).includes('غير')?409:500,{error:String(err.message||err)})}});
+ serveFile(res,f,{type:/[.]html$/.test(f)?'text/html; charset=utf-8':undefined,cache:/[.](html|js|css)$/.test(f)?'private, no-cache':'public, max-age=3600'})}catch(err){send(res,String(err.message).includes('غير')?409:500,{error:String(err.message||err)})}});
 
 (async()=>{try{await store.init();if(site.backfill)site.backfill().catch(e=>console.log('backfill:',e.message));
  if(!(await store.count())){
