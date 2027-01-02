@@ -59,13 +59,15 @@ if(gs){let dd=null,tm=null;
 })();
 // ---- live sidebar badges (تُخفى أرقام النموذج الثابتة فوراً حتى تصل الأرقام الحقيقية)
 document.querySelectorAll('#sidebar a span.rounded-full').forEach(s=>{s.style.display='none'});
-setTimeout(async()=>{try{const[w,o,cm]=await Promise.all([G('workers'),G('orders'),G('complaints')]);
+const summaryBadges=()=>window.__sumP||(window.__badgeP||(window.__badgeP=fetch('/api/summary?scope=badges',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)));
+setTimeout(async()=>{try{const s=await summaryBadges();if(!s)return;
  const b=(p,t)=>{const a=document.querySelector('a[data-path="'+p+'"] span.rounded-full');if(a){a.textContent=t;a.style.display=''}};
- b('rental-workers',w.length);b('recruitment-workflow',o.filter(x=>!['delivery','warranty'].includes(x.stage)).length);
- b('complaints-disputes',cm.filter(x=>x.status!=='closed'&&x.status!=='مغلقة').length+' جديدة')}catch(e){}},800);
+ b('rental-workers',s.workers);b('recruitment-workflow',s.ordersOpen);
+ b('complaints-disputes',s.complaintsOpen+' جديدة')}catch(e){}},800);
 
 
-const currentAccount=fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+const currentAccount=(window.__meP||(window.__meP=fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)));
+window.__summaryData=window.__summaryData||(()=>(window.__sumP||(window.__sumP=fetch('/api/summary',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null))));
 async function dashboardList(entity){
  const response=await fetch('/api/'+entity,{cache:'no-store'});
  if(!response.ok)throw new Error(entity+': '+response.status);
@@ -84,7 +86,8 @@ if(location.pathname==='/dashboard'||location.pathname==='/'){
  (async()=>{const g=dashboardList;
   const status=$('[data-dashboard-status]');
   try {
-  const [w,o,h,c,rnts,mv,site]=await Promise.all([g('workers'),g('orders'),g('housing'),g('complaints'),g('rentals'),g('movements'),readSiteCount()]);
+  const S=await window.__summaryData();if(!S)throw new Error('summary');
+  const w=S.workers||[],o=S.orders||[],h=S.housing||[],c=S.complaints||[],rnts=S.rentals||[],mv=S.movements||[],site=(S.site===undefined?null:S.site);
   const map={'إجمالي القوى العاملة':w.length,'جاهزة للتأجير الفوري':w.filter(x=>(x.status==='available'&&x.avail!=='recruit')||x.status==='متاحة فوري').length,'عاملات مؤجرات حالياً':w.filter(x=>x.status==='rented').length,'النزيلات بالسكن الداخلي':h.length,'عقود استقدام نشطة':o.filter(x=>!['delivery','warranty','done'].includes(x.stage)).length,'تأشيرات تحتاج متابعة':o.filter(x=>x.stage==='visa').length,'الشكاوى والملاحظات':c.filter(x=>!['closed','مغلقة'].includes(x.status)).length};
   map['طلبات الموقع الجديدة']=site ?? '—';
   $('[data-dashboard-site-summary]').textContent=site==null?'عدد الطلبات غير متاح.':site?site+' طلب بانتظار التواصل':'لا توجد طلبات جديدة.';
@@ -1094,14 +1097,14 @@ if(location.pathname==='/housing-workers'){(function(){
 // ===== تنبيه كلمة المرور المؤقتة: يظهر لأي حساب عليه must_change حتى يغيّرها =====
 (function(){
  const show=me=>{if(!me||!me.must_change||document.getElementById('pwMustChange'))return;const b=document.createElement('div');b.id='pwMustChange';b.style.cssText='position:fixed;bottom:16px;inset-inline:16px;z-index:90;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;border-radius:12px;background:#7a2e2e;color:#fff;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25)';const s=document.createElement('span');s.textContent='كلمة المرور الحالية مؤقتة — غيّريها الآن من صفحة بروفايلي.';const a=document.createElement('a');a.href='/profile';a.textContent='تغيير كلمة المرور';a.style.cssText='background:#fff;color:#7a2e2e;padding:6px 14px;border-radius:8px;text-decoration:none;font-weight:700';b.append(s,a);document.body.appendChild(b)};
- fetch('/api/me').then(r=>r.ok?r.json():null).then(show).catch(()=>{});
+ (window.__meP||Promise.resolve(null)).then(show).catch(()=>{});
 })();
 
 // ===== لوحة التحكم: وصول العاملات خلال يومين + تذكير واتساب =====
 if(location.pathname==='/dashboard'||location.pathname==='/'){setTimeout(async()=>{
  try{
  const esc2=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const [ords,cls]=await Promise.all([fetch('/api/orders').then(r=>r.json()),fetch('/api/clients').then(r=>r.json())]);
+ const S2=await window.__summaryData();if(!S2)return;const ords=S2.orders||[],cls=ords.map(o=>({name:o.client,phone:o.phone||''}));
  const t0=new Date();t0.setHours(0,0,0,0);const t2=t0.getTime()+3*864e5;
  const arr=ords.filter(o=>o.ticket&&o.ticket_date&&o.stage!=='done'&&(()=>{const t=new Date(o.ticket_date).getTime();return t>=t0.getTime()&&t<t2})());
  const mn=document.querySelector('main');if(!mn)return;
@@ -1448,7 +1451,7 @@ ${`<button type="button" data-up="${x[0]}" class="px-2 py-1 rounded-lg bg-surfac
 })()}
 
 /* ===== تنقّل: ملفات الموظفين + ملفي + تسمية سجل النشاط ===== */
-const NAVFIX=async()=>{try{const me=await HR_API('/api/me');if(!me)return;
+const NAVFIX=async()=>{try{const me=await (window.__meP||Promise.resolve(null));if(!me)return;
  const nav=document.querySelector('#sidebar nav');if(!nav)return;
  const INA='flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md';
  const ACT='flex items-center justify-between px-space-sm py-space-sm rounded-lg transition-colors bg-primary-container text-on-primary font-semibold shadow-[0_1px_3px_0_rgba(15,39,68,0.05)]';
